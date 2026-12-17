@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rig Workshop</title>
+<meta name="description" content="A 3D PC building simulator game. Buy parts, screw them into a case by hand, plug cables into wall sockets and a router, install an OS, overclock and stress test. Also known as a computer builder game.">
+<style>
+/* Layout: full-screen 3D, tool rail left, job sheet right, parts tray bottom, drawers over it */
+:root{color-scheme:dark;--bg:#0e1430;--panel:rgba(20,28,62,.93);--panel2:#222e63;--line:#3b4a8f;--fg:#f1f3ff;--mute:#a9b2df;--amber:#ffbc2e;--mint:#3ee6a8;--coral:#ff5d73;--sky:#48c6ff;--disp:system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:13px/1.45 var(--body)}
+#app{position:relative;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:600 12px var(--body);color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
+button:hover{border-color:var(--sky)} button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.on{background:var(--sky);color:#06122b;border-color:var(--sky)}
+button.go{background:var(--amber);color:#231500;border-color:var(--amber)}
+button:disabled{opacity:.4;cursor:default}
+h2,h3{font-family:var(--disp);margin:0;letter-spacing:.02em} h2{font-size:18px} h3{font-size:13px;color:var(--amber)}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#rail{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:10px;display:flex;flex-direction:column;gap:6px;padding:8px;max-height:calc(100% - 140px);overflow:auto}
+#rail b{font:700 15px var(--disp);color:var(--amber);text-align:center}
+#rail button{text-align:left}
+#views{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;white-space:nowrap;max-width:44%;overflow-x:auto}
+#job{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:10px;width:230px;padding:10px 12px;max-height:45%;overflow:auto}
+#job ol{margin:6px 0 0;padding:0;list-style:none} #job li{padding:2px 0 2px 20px;position:relative;color:var(--mute)}
+#job li::before{content:"○";position:absolute;left:2px} #job li.done{color:var(--mint)} #job li.done::before{content:"✓"} #job li.next{color:var(--fg);font-weight:700} #job li.next::before{content:"▶";color:var(--amber)}
+#tray{position:absolute;left:10px;right:10px;bottom:10px;padding:8px;display:flex;gap:6px;overflow-x:auto;align-items:center;min-height:42px}
+#tray button{flex:none;display:flex;gap:7px;align-items:center}
+.dot{width:12px;height:12px;border-radius:4px;display:inline-block;border:1px solid #fff6;flex:none}
+#side{position:absolute;right:10px;top:10px;bottom:76px;width:min(390px,calc(100% - 20px));display:flex;flex-direction:column;z-index:5}
+.head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.scroll{overflow:auto;padding:10px 12px;flex:1;min-height:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;background:#1a2350}
+.item .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.item small{color:var(--mute);display:block;margin:2px 0 7px}
+.sw{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;align-items:center}
+.sw i{width:19px;height:19px;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.sw i.on{border-color:#fff;transform:scale(1.15)}
+.sw input{width:30px;height:24px;border:0;background:none;padding:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#card{position:absolute;left:150px;bottom:76px;width:min(290px,calc(100% - 20px));padding:10px 12px;max-height:50%;overflow:auto;z-index:4}
+#hint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);padding:7px 14px;background:var(--amber);color:#231500;font-weight:700;border-radius:20px;max-width:80%;text-align:center;pointer-events:none;z-index:3}
+#toast{position:absolute;left:50%;top:62px;transform:translateX(-50%);padding:9px 14px;max-width:min(460px,90%);z-index:20;border-left:0;text-align:center}
+#tip{position:absolute;pointer-events:none;padding:4px 8px;background:#000c;border-radius:6px;font-size:12px;z-index:9}
+#screen{position:absolute;inset:0;background:#050714e6;z-index:10;display:flex;align-items:center;justify-content:center;padding:12px}
+#mon{width:min(900px,100%);height:min(560px,100%);border:10px solid #05060a;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;background:#000;position:relative}
+#os{flex:1;min-height:0;overflow:auto;padding:16px}
+.wall{background:linear-gradient(135deg,#2338a8,#7a2fb5 55%,#f0607a)}
+.bios{background:#0a1a6b;font-family:ui-monospace,monospace}
+.bsod{background:#0a57c2;font-size:15px;cursor:pointer}
+.bsod .face{font-size:70px;font-family:var(--disp)}
+.win{background:#10173acc;border-radius:12px;padding:12px;margin-top:10px;max-width:640px}
+.bar{height:10px;background:#0006;border-radius:6px;overflow:hidden} .bar span{display:block;height:100%;background:var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:8px 0}
+.stats div{background:#0007;border-radius:10px;padding:8px} .stats b{display:block;font:700 20px var(--disp);font-variant-numeric:tabular-nums}
+canvas#graph{width:100%;height:110px;background:#0008;border-radius:8px}
+input[type=range]{width:100%}
+@media(max-width:760px){
+#rail{flex-direction:row;top:auto;bottom:66px;right:10px;max-height:none;overflow-x:auto} #rail b{display:none} #rail button{flex:none}
+#views{max-width:calc(100% - 20px)} #job{top:56px;width:180px;max-height:22%;font-size:11px}
+#card{left:10px;bottom:122px;max-height:36%} #hint{bottom:122px} #side{bottom:122px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="c"></canvas>
+<div id="rail" class="glass"></div>
+<div id="views" class="glass"></div>
+<div id="job" class="glass"></div>
+<div id="side" class="glass" hidden></div>
+<div id="card" class="glass" hidden></div>
+<div id="hint" hidden></div>
+<div id="tray" class="glass"></div>
+<div id="screen" hidden><div id="mon"></div></div>
+<div id="toast" class="glass" hidden></div>
+<div id="tip" hidden></div>
+</div>
+<script src="three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/os.js"></script>
+<script src="js/ui.js"></script>
+
+
+</body>
+</html>
