@@ -1,0 +1,29 @@
+name: Build BETA (Windows)
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - name: Copy the 3D library next to the game
+        shell: bash
+        run: cp node_modules/three/build/three.min.js www/three.min.js
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Publish the BETA release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="BETA 2.0, Windows only. Much more realistic graphics and hardware physics. This is a test version and may have bugs. The normal release is unchanged."
+          gh release view beta >/dev/null 2>&1 || gh release create beta --prerelease --target "$GITHUB_SHA" --title "Rig Workshop BETA 2.0 (Windows)" --notes "$NOTES"
+          for i in 1 2 3; do gh release upload beta dist/RigWorkshop-BETA-Windows.exe --clobber && break || sleep 15; done

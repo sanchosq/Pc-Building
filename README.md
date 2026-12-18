@@ -1,16 +1,17 @@
-# Rig Workshop
+# Rig Workshop BETA 2.0
 
-A 3D PC building game. Buy parts, screw them in, plug every cable, overclock, stress test.
+A much more realistic version of the 3D PC building game. Windows only.
 
-## Download
+Download `RigWorkshop-BETA-Windows.exe` from the **beta** release (Releases page, "Rig Workshop BETA 2.0"). Double-click to play, no install.
 
-Open the **Releases** page (right side of this repository, or `/releases/tag/latest`) and pick your file:
+What is new in the beta:
 
-| Device | File | How to start |
-| --- | --- | --- |
-| Windows PC | `RigWorkshop-Windows.exe` | Double-click. No install needed. |
-| Mac | `RigWorkshop-Mac.zip` | Unzip, then right-click the app and choose Open the first time. |
-| Linux | `RigWorkshop-Linux.AppImage` | Make it executable, then run it. |
-| Android phone | `RigWorkshop.apk` | Open it on the phone and allow the install. |
+- Realistic lighting, reflections and tone mapping, bevelled metal, a wood floor, a detailed motherboard, GPU and fans.
+- Heat builds up slowly, so a test takes a while to settle (the stress test runs three times faster than real time).
+- CPUs boost when cool and throttle when hot. The motherboard power stages heat up too.
+- Dust builds up in the case until you blow it out. Room temperature, case airflow and fan speed all matter.
+- Fan speed follows temperature, with fan noise you can hear. Power supply efficiency changes with load.
+- Every chip is a lottery: some overclock better than others.
+- Live temperatures in the job sheet while the PC runs.
 
-All versions work offline. F11 toggles full screen on the PC versions.
+The normal version is in the `main` branch and its release.

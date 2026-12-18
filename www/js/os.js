@@ -16,7 +16,7 @@ function openScreen(){
  if(!S.power)return toast('The screen is dark. Press the power button on the PC.');
  if(!hasSignal())return toast(powered('mon:ac')?'No signal. Check the video cable and which port it is in.':'The monitor has no power.',true);
  closeSide();closeCard();$('#screen').hidden=false;renderScreen()}
-function refreshScreen(){if(screenMesh){const c=screenMesh.material.map.image;drawScreen(c.getContext('2d'),c.width,c.height);screenMesh.material.map.needsUpdate=true}if(!$('#screen').hidden)renderScreen()}
+function refreshScreen(){if(screenMesh){const mp=screenMesh.material.emissiveMap||screenMesh.material.map,c=mp.image;drawScreen(c.getContext('2d'),c.width,c.height);mp.needsUpdate=true}if(!$('#screen').hidden)renderScreen()}
 const barHTML=`<div class="head" style="background:#090b18"><span id="osTitle"></span><span><button data-os="off">Shut down</button> <button data-os="close">Step back</button></span></div>`;
 function renderScreen(){
  if(!S.power||!hasSignal()){$('#screen').hidden=true;return}
@@ -37,11 +37,11 @@ function appHTML(){
  if(OS.app==='tune'){const i=cpuInfo(),r=(k,l,min,max,st,v,dis)=>`<label>${l}: <b id="v_${k}">${v}</b><input type="range" id="oc_${k}" data-oc="${k}" min="${min}" max="${max}" step="${st}" value="${v}" ${dis?'disabled':''}></label>`;
   return`<h2>Overclock</h2><p>${i.ok?'CPU unlocked. More clock needs more voltage, and more voltage makes more heat.':'CPU overclocking is locked. You need an unlocked processor and a board that allows it.'}</p>${r('mult','CPU boost (×100 MHz)',0,14,1,S.oc.mult,!i.ok)}${r('volt','CPU voltage (V)',1.1,1.5,.01,S.oc.volt,!i.ok)}<p>Now ${i.ghz} GHz, about ${Math.round(i.w)} W</p>${S.gpu?r('core','GPU core offset (MHz)',0,500,10,S.oc.core)+r('mem','GPU memory offset (MHz)',0,2500,50,S.oc.mem):'<p>No graphics card installed.</p>'}<div class="row"><button class="${S.oc.xmp?'on':''}" data-os="xmp">RAM XMP profile ${S.oc.xmp?'on':'off'}</button><button data-os="reset">Reset to stock</button></div>`}
  if(OS.app==='stress'){const s=OS.stress;return`<h2>Stress test</h2><div class="row">${[['cpu','CPU'],['gpu','GPU'],['both','Everything']].map(a=>`<button class="${s&&s.mode===a[0]?'on':'go'}" data-os="stress" data-v="${a[0]}" ${a[0]!=='cpu'&&!S.gpu?'disabled':''}>Test ${a[1]}</button>`).join('')}<button data-os="stop" ${s?'':'disabled'}>Stop</button></div>
- <div class="stats"><div>CPU temp<b>${Math.round(OS.temp[0])}°C</b></div><div>GPU temp<b>${S.gpu?Math.round(OS.temp[1])+'°C':'–'}</b></div><div>Power<b>${totalPower(s?1:.15)} W</b></div><div>PSU<b>${P[S.psu.id].w} W</b></div><div>FPS<b>${s&&s.mode!=='cpu'?fps():'–'}</b></div><div>Time<b>${s?Math.floor(s.t):0} / 40 s</b></div></div><canvas id="graph" width="600" height="110"></canvas><p>${OS.result||'Orange is CPU, blue is GPU. A 40 second run without a crash counts as stable.'}${OS.temp[0]>=94?' <b>CPU is throttling.</b>':''}</p>`}
+ ${statsHTML(s)}<canvas id="graph" width="600" height="110"></canvas><p>${OS.result||'Orange is CPU, blue is GPU, green is the motherboard power stages. Time runs three times faster here. A 40 second run without a crash counts as stable.'}${OS.throttle?' <b>CPU is throttling.</b>':''}</p>`}
  if(OS.app==='net'){if(!linked())return`<h2>No internet</h2><p>Put a router in the room, give it power from a wall socket, then run an Ethernet cable from the router to the PC.</p>`;const r=P[S.router.id];return`<h2>Connected</h2><p>${r.name}</p><div class="row"><button data-os="speed">Run speed test</button>${S.gpu?`<button class="go" data-os="driver" ${S.driver?'disabled':''}>${S.driver?'Graphics driver installed':'Download graphics driver'}</button>`:''}</div><p>${OS.net}</p>`}
  const d=drives();return`<h2>My PC</h2><p>${osName()} on ${(d.find(a=>a[0]===S.os.drive)||[0,{id:''}])[1].id?P[d.find(a=>a[0]===S.os.drive)[1].id].name:'?'}<br>${P[S.cpu.id].name}<br>${S.gpu?P[S.gpu.id].name+(S.driver?'':' (no driver yet, FPS is low)'):'Built-in graphics'}<br>${S.ram.filter(x=>x).length} RAM stick(s)${S.ram.filter(x=>x).length<2?', single channel':''}<br>Storage: ${d.map(a=>P[a[1].id].name).join(', ')}</p>`}
 function drawGraph(){const c=$('#graph');if(!c)return;const g=c.getContext('2d');g.clearRect(0,0,600,110);g.strokeStyle='#ffffff22';[40,70,100].forEach(t=>{const y=110-t;g.beginPath();g.moveTo(0,y);g.lineTo(600,y);g.stroke();g.fillStyle='#fff8';g.fillText(t+'°',3,y-2)});
- [['#ff7a1a',0],['#48c6ff',1]].forEach(([col,i])=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();OS.hist.forEach((h,x)=>{const y=110-h[i];x?g.lineTo(x*5,y):g.moveTo(x*5,y)});g.stroke()})}
+ [['#ff7a1a',0],['#48c6ff',1],['#3ee6a8',2]].forEach(([col,i])=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();OS.hist.forEach((h,x)=>{const y=110-h[i];x?g.lineTo(x*5,y):g.moveTo(x*5,y)});g.stroke()})}
 function osAction(a,v){
  if(a==='close'){$('#screen').hidden=true;return}
  if(a==='off'){shutdown();$('#screen').hidden=true;return commit()}
@@ -65,15 +65,3 @@ function tickOS(dt){
  if(OS.stage==='install'){const d=drives().find(a=>a[0]===OS.drive);if(!d){OS.stage='bios';return}OS.prog+=dt*Math.max(6,Math.min(35,Math.sqrt(P[d[1].id].mbs)/3));
   if(OS.prog>=100){S.os={id:S.usbStick.id,drive:OS.drive};S.inv.push(S.usbStick);S.usb=null;S.driver=false;OS.stage='desk';OS.app=null;sfx('chime');toast('Installed. The USB stick is back in your tray.');commit()}refreshScreen()}
 }
-let stressAcc=0;
-function tickHeat(dt){
- if(!S.power||!S.cpu||!S.cooler)return;stressAcc+=dt;if(stressAcc<.5)return;const step=stressAcc;stressAcc=0;
- const s=OS.stress,cl=s&&s.mode!=='gpu'?1:.08,gl=s&&s.mode!=='cpu'?1:.05;const t=targets(cl,gl);
- for(let i=0;i<2;i++)OS.temp[i]+=(t[i]-OS.temp[i])*Math.min(1,step*.2);
- if(!OS.warned&&(OS.temp[0]>=90||OS.temp[1]>=88)){OS.warned=true;toast('<b>Getting hot.</b> Above 94°C the CPU slows itself down. Check paste, cooler and fans.',true)}if(OS.temp[0]<80&&OS.temp[1]<78)OS.warned=false;
- if(OS.temp[0]>=106||OS.temp[1]>=104){shutdown();$('#screen').hidden=true;sfx('err');commit();return toast('Thermal shutdown! The PC overheated. Check paste, cooler and fans.',true)}
- if(s&&OS.stage==='desk'){s.t+=step;OS.hist.push([OS.temp[0],OS.temp[1]]);if(OS.hist.length>120)OS.hist.shift();
-  if(s.mode!=='gpu'&&totalPower()>P[S.psu.id].w||s.mode!=='cpu'&&totalPower()>P[S.psu.id].w){shutdown();$('#screen').hidden=true;commit();return toast('The power supply tripped under load.',true)}
-  if(s.t>3)for(const r of instability(s.mode!=='gpu',s.mode!=='cpu'))if(Math.random()<r[1]*step*.5)return bsod(r[0],r[2]);
-  if(s.t>=40){const score=Math.round((s.mode!=='gpu'?cpuInfo().c.spd*cpuInfo().ghz/cpuInfo().c.ghz*10*(OS.temp[0]>=94?.8:1):0)+(s.mode!=='cpu'?fps()*30:0));OS.result=`<b>Passed. Score ${score}.</b>`;OS.stress=null;sfx('chime')}}
- if(OS.stage==='desk')refreshScreen()}

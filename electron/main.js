@@ -10,7 +10,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     backgroundColor: '#0e1430',
-    title: 'Rig Workshop',
+    title: 'Rig Workshop BETA',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true }
   });

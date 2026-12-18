@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Rig Workshop</title>
+<title>Rig Workshop BETA</title>
 <meta name="description" content="A 3D PC building simulator game. Buy parts, screw them into a case by hand, plug cables into wall sockets and a router, install an OS, overclock and stress test. Also known as a computer builder game.">
 <style>
 /* Layout: full-screen 3D, tool rail left, job sheet right, parts tray bottom, drawers over it */
@@ -22,6 +22,7 @@ h2,h3{font-family:var(--disp);margin:0;letter-spacing:.02em} h2{font-size:18px} 
 #rail{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:10px;display:flex;flex-direction:column;gap:6px;padding:8px;max-height:calc(100% - 140px);overflow:auto}
 #rail b{font:700 15px var(--disp);color:var(--amber);text-align:center}
 #rail button{text-align:left}
+.beta{font:700 9px var(--body);font-style:normal;background:var(--coral);color:#fff;border-radius:6px;padding:1px 5px;vertical-align:2px;letter-spacing:.08em}
 #views{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;white-space:nowrap;max-width:44%;overflow-x:auto}
 #job{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:10px;width:230px;padding:10px 12px;max-height:45%;overflow:auto}
 #job ol{margin:6px 0 0;padding:0;list-style:none} #job li{padding:2px 0 2px 20px;position:relative;color:var(--mute)}
@@ -83,9 +84,11 @@ input[type=range]{width:100%}
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/detail.js"></script>
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
 <script src="js/os.js"></script>
+<script src="js/sim.js"></script>
 <script src="js/ui.js"></script>
 
 

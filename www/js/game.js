@@ -3,8 +3,9 @@ function tone(f,d,type='square',v=.05,when=0){if(!S.sound)return;try{actx=actx||
 function sfx(n){if(n==='click'){tone(900,.05);tone(400,.08,'square',.05,.04)}else if(n==='unplug')tone(220,.1,'triangle');else if(n==='screw')tone(130+Math.random()*60,.05,'sawtooth',.03);else if(n==='boot')tone(1000,.15,'square',.05);else if(n==='err'){tone(500,.25);tone(500,.25,'square',.05,.35)}else if(n==='chime'){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'sine',.07,i*.12))}}
 let toastT;function toast(m,bad){const t=$('#toast');t.innerHTML=m;t.style.borderColor=bad?'var(--coral)':'var(--mint)';t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,bad?6000:3500)}
 function commit(){checkRunning();save();rebuild();ui()}
-function get(id,color){const p=P[id];const it={id,color:color||p.color,uid:S.uid++};S.inv.push(it);
- if(p.cat==='ram'){S.inv.push({id,color:it.color,uid:S.uid++})}
+const lottery=()=>+(.9+Math.random()*.2).toFixed(2);
+function get(id,color){const p=P[id];const it={id,color:color||p.color,uid:S.uid++,lot:lottery()};S.inv.push(it);
+ if(p.cat==='ram'){S.inv.push({id,color:it.color,uid:S.uid++,lot:lottery()})}
  sfx('click');toast(`${p.name} is in your parts tray. ${p.cat==='ram'?'Two sticks.':''}`);save();ui()}
 const DEVICES=['desk','case','monitor','keyboard','mouse','router'];
 const INSIDE=['mobo','cpu','paste','cooler','ram','gpu','nvme','ssd','hdd','psu','fan'];
@@ -48,7 +49,7 @@ function toggleLever(){if(S.cooler)return toast('The cooler covers the socket.',
  S.lever=!S.lever;sfx('click');commit()}
 function togglePanel(){if(!S.case)return;S.panel=!S.panel;sfx('click');commit()}
 function removePart(kind,i){
- const back=o=>{S.inv.push({id:o.id,color:o.color,uid:o.uid});sfx('unplug')};
+ const back=o=>{S.inv.push({id:o.id,color:o.color,uid:o.uid,lot:o.lot});sfx('unplug')};
  const loose=o=>!o.screws||o.screws.length===0||o.screws.every(v=>v<=0)||o.screws.length===1&&kind==='ram';
  const get1=()=>kind==='drive'?S.drives[i]:kind==='ram'?S.ram[i]:kind==='nvme'?S.nvme[i]:kind==='fan'?S.fans[i]:S[kind];
  const o=get1();if(!o)return;
@@ -117,7 +118,7 @@ function post(){const e=[];
 function powerButton(){
  if(S.power){shutdown();return commit()}
  const e=post();if(e.length){sfx('err');return toast('<b>It will not start.</b><br>'+e.slice(0,4).join('<br>'),true)}
- S.power=true;sfx('boot');OS.stage='post';OS.t=performance.now();OS.stress=null;OS.temp=[32,30];
+ S.power=true;sfx('boot');OS.stage='post';OS.t=performance.now();OS.stress=null;OS.m=null;OS.temp=[32,30];
  if(totalPower()>P[S.psu.id].w){S.power=false;toast('The PC clicked off: the power supply is too small for these parts.',true);sfx('err');return commit()}
  commit();
  const v=videoLink();
@@ -125,7 +126,7 @@ function powerButton(){
  else if(!powered('mon:ac'))toast('The monitor has no power cable.',true);
  else if(S.gpu&&!v.onGpu)toast('No signal. With a graphics card installed, plug the monitor into the card, not the motherboard.',true);
  else openScreen()}
-function shutdown(){S.power=false;OS.stage='off';OS.stress=null}
+function shutdown(){S.power=false;OS.stage='off';OS.stress=null;if(typeof fanSound==='function')fanSound(0)}
 function checkRunning(){if(S.power&&post().length){shutdown();toast('The PC lost power or a part, and switched off.',true)}}
 // ---- performance model ----
 function fanAir(){return Object.values(S.fans).reduce((a,f)=>a+P[f.id].air,0)}
