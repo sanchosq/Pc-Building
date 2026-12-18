@@ -1,0 +1,41 @@
+name: Build desktop apps
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            flag: --win
+            file: dist/RigWorkshop-Windows.exe
+          - os: macos-latest
+            flag: --mac
+            file: dist/RigWorkshop-Mac.zip
+          - os: ubuntu-latest
+            flag: --linux
+            file: dist/RigWorkshop-Linux.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - name: Copy the 3D library next to the game
+        shell: bash
+        run: cp node_modules/three/build/three.min.js www/three.min.js
+      - run: npx electron-builder ${{ matrix.flag }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Add to the download page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Rig Workshop downloads" --notes "Downloads for Android, Windows, Mac and Linux." || sleep 20
+          for i in 1 2 3; do gh release upload latest "${{ matrix.file }}" --clobber && break || sleep 15; done
