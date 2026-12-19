@@ -1,12 +1,15 @@
 {
   "name": "rig-workshop-beta",
   "productName": "Rig Workshop BETA",
-  "version": "2.0.0-beta.1",
+  "version": "3.0.0-beta.1",
   "description": "Rig Workshop BETA: a much more realistic 3D PC building game",
   "author": "sanchosq",
   "private": true,
   "main": "electron/main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win --publish never" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
   "devDependencies": {
     "electron": "33.2.1",
     "electron-builder": "25.1.8",
@@ -15,8 +18,16 @@
   "build": {
     "appId": "com.rigworkshop.game.beta",
     "productName": "Rig Workshop BETA",
-    "files": ["electron/**", "www/**"],
-    "directories": { "output": "dist" },
-    "win": { "target": "portable", "artifactName": "RigWorkshop-BETA-Windows.${ext}" }
+    "files": [
+      "electron/**",
+      "www/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "artifactName": "RigWorkshop-BETA-Windows.${ext}"
+    }
   }
 }

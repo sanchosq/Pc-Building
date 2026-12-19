@@ -24,6 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="BETA 2.0, Windows only. Much more realistic graphics and hardware physics. This is a test version and may have bugs. The normal release is unchanged."
-          gh release view beta >/dev/null 2>&1 || gh release create beta --prerelease --target "$GITHUB_SHA" --title "Rig Workshop BETA 2.0 (Windows)" --notes "$NOTES"
+          NOTES="BETA 3, Windows only. All new 3D models (room, desk, chair, monitors, keyboard, mouse, router, plugs), draping rope cables, new synthesized sounds, a much bigger room, and no more lag when moving things. The router now needs a cable to the wall internet jack. This is a test version and may have bugs. The normal release is unchanged."
+          gh release view beta >/dev/null 2>&1 || gh release create beta --prerelease --target "$GITHUB_SHA" --title "Rig Workshop BETA 3 (Windows)" --notes "$NOTES"
           for i in 1 2 3; do gh release upload beta dist/RigWorkshop-BETA-Windows.exe --clobber && break || sleep 15; done
+          gh release edit beta --title "Rig Workshop BETA 3 (Windows)" --notes "$NOTES" --prerelease

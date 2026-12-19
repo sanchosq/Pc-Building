@@ -28,7 +28,7 @@ function renderCard(){const el=$('#card');if(!sel){el.hidden=true;return}const o
  if(DEVICES.includes(k)&&!['desk'].includes(k))h+=`<div class="row"><button data-do="move">Drag to move it</button></div>`;
  h+=`<div class="row"><button data-do="remove">${k==='cable'?'Unplug':k==='paste'?'Wipe off':k==='socket'?'Remove socket':'Put back in tray'}</button></div>`;
  el.innerHTML=h}
-const JOBS=[['Get a desk',()=>S.desk],['Get a case',()=>S.case],['Screw in a motherboard',()=>tight(S.mobo)],['Fit the CPU and close the lever',()=>S.cpu&&!S.lever],['Paste and screw on a cooler',()=>S.paste&&tight(S.cooler)],['Press in memory',()=>S.ram.some(r=>r&&r.screws[0]>=1)],['Screw in a drive',()=>drives().some(d=>tight(d[1]))],['Screw in the power supply',()=>tight(S.psu)],['Graphics card (optional with built-in)',()=>tight(S.gpu)],['Connect the wires inside',()=>S.mobo&&S.psu&&wiresNeeded().every(k=>S.wires[k])],['Monitor, keyboard, mouse',()=>S.monitor&&S.keyboard&&S.mouse],['Add wall sockets',()=>S.sockets.length],['Plug power, video and USB',()=>powered('pc:ac')&&powered('mon:ac')&&videoLink()&&hasDevice('kb:lead')&&hasDevice('mouse:lead')],['Power on and install an OS',()=>S.os],['Router and Ethernet for internet',linked]];
+const JOBS=[['Get a desk',()=>S.desk],['Get a case',()=>S.case],['Screw in a motherboard',()=>tight(S.mobo)],['Fit the CPU and close the lever',()=>S.cpu&&!S.lever],['Paste and screw on a cooler',()=>S.paste&&tight(S.cooler)],['Press in memory',()=>S.ram.some(r=>r&&r.screws[0]>=1)],['Screw in a drive',()=>drives().some(d=>tight(d[1]))],['Screw in the power supply',()=>tight(S.psu)],['Graphics card (optional with built-in)',()=>tight(S.gpu)],['Connect the wires inside',()=>S.mobo&&S.psu&&wiresNeeded().every(k=>S.wires[k])],['Monitor, keyboard, mouse',()=>S.monitor&&S.keyboard&&S.mouse],['Add wall sockets',()=>S.sockets.length],['Plug power, video and USB',()=>powered('pc:ac')&&powered('mon:ac')&&videoLink()&&hasDevice('kb:lead')&&hasDevice('mouse:lead')],['Power on and install an OS',()=>S.os],['Internet: wall jack to router, router to PC',linked]];
 function ui(){
  $('#rail').innerHTML=`<b>Rig Workshop <i class="beta">BETA</i></b><button data-side="shop" class="go">Parts shop</button><button data-side="cables" class="${cableTool?'on':''}">Cables</button><button data-do="socket" class="${socketMode?'on':''}">Add wall socket</button><button data-side="room">Room</button><button data-do="move" class="${moveMode?'on':''}">Move things</button><button data-do="panel" ${S.case?'':'disabled'}>${S.panel?'Open':'Close'} side panel</button><button data-do="power">${S.power?'⏻ Turn off':'⏻ Power on'}</button><button data-do="screen" ${S.monitor?'':'disabled'}>Use screen</button>`;
  $('#views').innerHTML=[['room','Room'],['desk','Desk'],['build','Inside PC'],['back','PC back'],['monitor','Screen back']].map(a=>`<button data-view="${a[0]}">${a[1]}</button>`).join('');
@@ -77,7 +77,9 @@ document.addEventListener('input',e=>{if(e.target.dataset.amb){S.ambient=+e.targ
 document.addEventListener('pointerup',e=>{if(e.target.dataset&&e.target.dataset.oc)refreshScreen()});
 // ---- pointer: orbit, pan, click, screws, dragging ----
 const ray=new THREE.Raycaster(),ptr=new Map();let down=null,holding=null,drag=null,squeezing=false,pinch=0;
-function hits(e){const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera);return ray.intersectObjects(world.children,true)}
+function setRay(e){const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera)}
+function hits(e){setRay(e);return ray.intersectObjects([world,roomG],true)}
+let lastHover=0,dragPos=null;
 function usable(list){
  // overlay helpers (screws, ghosts, port glows) win over whatever hides them
  const top=list.find(h=>h.object.userData.screw)||list.find(h=>h.object.userData.fn&&h.object.material.depthTest===false);
@@ -90,23 +92,23 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
  if(moveMode){for(const k of ['case','monitor','keyboard','mouse','router']){if(!S[k])continue;const p=posOf(k);const h=l[0];if(h&&Math.abs(h.point.x-p.x)<(k==='monitor'?4:k==='case'?3:2)&&Math.abs(h.point.z-p.z)<2&&h.point.y>p.y-.3){drag=k;return}}}
  if(o&&o.userData.screw){if(S.power)return toast('Turn the PC off before working inside it.',true);if(S.panel)return;const s=o.userData.screw;holding={s,dir:s.obj.screws[s.i]>=1?-1:1,z:s.head.position.z,last:0};down=null}});
 canvas.addEventListener('pointermove',e=>{const tip=$('#tip');
- if(!ptr.has(e.pointerId)){const o=usable(hits(e));const t=o&&o.userData.tip;tip.hidden=!t;if(t){tip.textContent=t;const r=canvas.getBoundingClientRect();tip.style.left=Math.min(r.width-180,e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}canvas.style.cursor=o&&(o.userData.fn||o.userData.screw)?'pointer':'grab';return}
+ if(!ptr.has(e.pointerId)){const tn=performance.now();if(tn-lastHover<60)return;lastHover=tn;const o=usable(hits(e));const t=o&&o.userData.tip;tip.hidden=!t;if(t){tip.textContent=t;const r=canvas.getBoundingClientRect();tip.style.left=Math.min(r.width-180,e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}canvas.style.cursor=o&&(o.userData.fn||o.userData.screw)?'pointer':'grab';return}
  const prev=ptr.get(e.pointerId);const dx=e.clientX-prev[0],dy=e.clientY-prev[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);tip.hidden=true;
- if(ptr.size===2){const a=[...ptr.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);cam.r=Math.max(4,Math.min(70,cam.r*pinch/d));pinch=d;pan(dx/2,dy/2);return}
- if(drag){const l=hits(e);const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-(S.desk?deskTop:0)),v=new THREE.Vector3();if(ray.ray.intersectPlane(plane,v)){S['pos_'+drag]=[Math.max(-20,Math.min(20,v.x)),Math.max(-14,Math.min(6,v.z))];rebuild()}return}
+ if(ptr.size===2){const a=[...ptr.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);cam.r=Math.max(4,Math.min(120,cam.r*pinch/d));pinch=d;pan(dx/2,dy/2);return}
+ if(drag){setRay(e);const v=new THREE.Vector3();let ok=S.desk&&ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-deskTop),v)&&onDesk(v.x,v.z);if(!ok)ok=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),v);if(ok)dragPos=[Math.max(-28,Math.min(28,v.x)),Math.max(-14.5,Math.min(26,v.z))];return}
  if(holding)return;
  if(down){down.moved+=Math.abs(dx)+Math.abs(dy);if(down.moved>5){if(down.btn===2||e.shiftKey)pan(dx,dy);else{cam.th-=dx*.006;cam.ph=Math.max(.15,Math.min(1.65,cam.ph-dy*.006))}}}});
-function pan(dx,dy){const k=cam.r*.0013;const r=new THREE.Vector3(Math.cos(cam.th),0,-Math.sin(cam.th));cam.t.addScaledVector(r,-dx*k);cam.t.y=Math.max(0,Math.min(22,cam.t.y+dy*k))}
+function pan(dx,dy){const k=cam.r*.0013;const r=new THREE.Vector3(Math.cos(cam.th),0,-Math.sin(cam.th));cam.t.addScaledVector(r,-dx*k);cam.t.y=Math.max(0,Math.min(28,cam.t.y+dy*k))}
 function release(e){ptr.delete(e.pointerId);
  if(holding){holding=null;down=null;return commit()}
- if(drag){drag=null;down=null;S.cables=S.cables.filter(c=>{const a=ports[c.a],b=ports[c.b];if(a&&b&&a.pos.distanceTo(b.pos)>CABLES[c.type][1]*1.35){toast(CABLES[c.type][0]+' was pulled out: too far apart.',true);return false}return true});return commit()}
+ if(drag){if(dragPos){moveDevice(drag,dragPos[0],dragPos[1]);dragPos=null}drag=null;down=null;S.cables=S.cables.filter(c=>{const a=ports[c.a],b=ports[c.b];if(a&&b&&a.pos.distanceTo(b.pos)>CABLES[c.type][1]*1.35){toast(CABLES[c.type][0]+' was pulled out: too far apart.',true);return false}return true});return commit()}
  if(down&&down.moved<6&&down.btn===0){const l=hits(e);
-  if(socketMode){const h=l.find(h=>h.object.userData.wall);if(h){const w=h.object.userData.wall,p=h.point;S.sockets.push({id:S.uid++,wall:w,x:Math.max(-20,Math.min(20,p.x)),y:Math.max(1,Math.min(20,p.y)),z:p.z,color:'#ffffff'});socketMode=false;sfx('click');commit()}else toast('Click on a wall.',true)}
+  if(socketMode){const h=l.find(h=>h.object.userData.wall);if(h){const w=h.object.userData.wall,p=h.point;S.sockets.push({id:S.uid++,wall:w,x:Math.max(-30,Math.min(30,p.x)),y:Math.max(2,Math.min(26,p.y)),z:Math.max(-14,Math.min(32,p.z)),color:'#ffffff'});socketMode=false;sfx('click');commit()}else toast('Click on a wall.',true)}
   else{const o=usable(l);if(o&&o.userData.fn)o.userData.fn();else if(sel)closeCard()}}
  down=null}
-canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',e=>{ptr.clear();holding=drag=down=null});
+canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',e=>{ptr.clear();holding=drag=down=null;dragPos=null});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{e.preventDefault();goal=null;cam.r=Math.max(4,Math.min(70,cam.r*(e.deltaY>0?1.1:.9)))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();goal=null;cam.r=Math.max(4,Math.min(120,cam.r*(e.deltaY>0?1.1:.9)))},{passive:false});
 document.addEventListener('pointerdown',e=>{if(e.target.id==='squeeze')squeezing=true});
 document.addEventListener('pointerup',()=>{if(squeezing){squeezing=false;commit()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){selInv=null;cableTool=cableFrom=null;socketMode=moveMode=false;side=null;closeCard();$('#screen').hidden=true;commit()}});
@@ -117,6 +119,8 @@ let last=performance.now(),sq=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;
  if(goal){cam.t.lerp(goal.t,.12);cam.r+=(goal.r-cam.r)*.12;cam.th+=(goal.th-cam.th)*.12;cam.ph+=(goal.ph-cam.ph)*.12;if(Math.abs(goal.r-cam.r)<.02&&cam.t.distanceTo(goal.t)<.02)goal=null}
  placeCam();
+ if(dragPos&&drag){moveDevice(drag,dragPos[0],dragPos[1]);dragPos=null}
+ if(++sq%24===0&&S.power)renderer.shadowMap.needsUpdate=true;
  if(holding){const{s,dir}=holding;let v=Math.max(0,Math.min(1,s.obj.screws[s.i]+dir*dt/(s.label==='press'?.7:1)));s.obj.screws[s.i]=v;
   if(s.label!=='press'){s.head.rotation.z=v*12;s.head.position.z=.16*(1-v)}else s.head.position.x+=0,s.head.position.z-=dir*dt*.17;
   holding.last+=dt;if(holding.last>.09){holding.last=0;sfx('screw')}
@@ -124,10 +128,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1
   if((dir>0&&v>=1)||(dir<0&&v<=0)){sfx('click');holding=null;tp.hidden=true;commit()}}
  if(squeezing&&S.paste){S.paste.amt=Math.min(1,S.paste.amt+dt*.45);const b=$('#card .bar span');if(b)b.style.width=S.paste.amt*100+'%'}
  const spin=S.power?4+(OS.fan||.35)*24:0;for(const s of spinners)s.rotation.z+=spin*dt;
- rgbs.forEach((m,i)=>{if(S.rgb==='off')m.color.copy(C('#333844'));else if(S.rgb==='rainbow')m.color.setHSL((now/4000+i*.07)%1,.9,.6).convertSRGBToLinear();else m.color.copy(C(m.userData.base))});
+ rgbs.forEach((m,i)=>{if(S.rgb==='off')m.color.copy(m.isSpriteMaterial?C('#000000'):C('#333844'));else if(S.rgb==='rainbow')m.color.setHSL((now/4000+i*.07)%1,.9,.6).convertSRGBToLinear();else m.color.copy(C(m.userData.base))});
  tickOS(dt);tickHeat(dt);
  renderer.render(scene,camera)}
 resize();rebuild();ui();
-cam.t.set(0,8,-7);cam.r=innerWidth<innerHeight?60:42;placeCam();
+cam.t.set(0,8,-7);cam.r=innerWidth<innerHeight?70:46;placeCam();
 if(!S.inv.length&&!S.desk)toast('An empty room. Open the <b>Parts shop</b> and get a desk to begin.');
 requestAnimationFrame(loop);

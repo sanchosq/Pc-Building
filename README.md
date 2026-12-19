@@ -2,9 +2,16 @@
 
 A much more realistic version of the 3D PC building game. Windows only.
 
-Download `RigWorkshop-BETA-Windows.exe` from the **beta** release (Releases page, "Rig Workshop BETA 2.0"). Double-click to play, no install.
+Download `RigWorkshop-BETA-Windows.exe` from the **beta** release (Releases page, "Rig Workshop BETA 3"). Double-click to play, no install.
 
-What is new in the beta:
+What is new in BETA 3:
+- Every model redone: bigger room with window, curtains, posters, shelves, sofa, plants, lamp and a gaming chair; real desks with legs, drawers and a desk mat; monitors with stands and a curved ultrawide; keyboards with real keycaps and legends; shaped mice; routers with antennas; Schuko wall sockets.
+- Cables with real plugs (HDMI, DisplayPort, VGA, DVI, RJ45, USB, power) that hang, sag and rest on the desk and floor.
+- New synthesized sounds: clicks, screws, plugs, relay, fans, coil whine, hard drive ticks, startup chime.
+- Moving things no longer lags.
+- Internet now needs two cables: wall internet jack to router WAN, and router LAN to the PC.
+
+Earlier in the beta:
 
 - Realistic lighting, reflections and tone mapping, bevelled metal, a wood floor, a detailed motherboard, GPU and fans.
 - Heat builds up slowly, so a test takes a while to settle (the stress test runs three times faster than real time).

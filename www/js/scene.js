@@ -2,19 +2,21 @@ const $=s=>document.querySelector(s);
 const canvas=$('#c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('#app').innerHTML='<p style="padding:24px">This game needs WebGL (3D graphics). Try a recent desktop browser.</p>';throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// shadows are only redrawn when something moves, which is most of the speed-up
+renderer.shadowMap.autoUpdate=false;let shadowDirty=true;
 // colours are written as sRGB hex; the renderer works in linear light
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 const scene=new THREE.Scene();scene.background=C('#0b1026');
 const camera=new THREE.PerspectiveCamera(42,1,.1,300);
 // ---- lights: key sun, cool fill, warm bounce, and a glow from the screen ----
 scene.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2f4a,.28));
-const sun=new THREE.DirectionalLight(0xfff0dc,1.0);sun.position.set(10,30,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:90});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=3;scene.add(sun);
-const fill=new THREE.PointLight(0x88bbff,.5,60);fill.position.set(-12,14,8);scene.add(fill);
-const bounce=new THREE.PointLight(0xffb27a,.35,50);bounce.position.set(14,6,2);scene.add(bounce);
+const sun=new THREE.DirectionalLight(0xfff0dc,1.0);sun.position.set(16,40,30);sun.castShadow=true;{const big=matchMedia('(pointer:fine)').matches;sun.shadow.mapSize.set(big?4096:2048,big?4096:2048)}Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:10,far:120});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=3;scene.add(sun);
+const fill=new THREE.PointLight(0x88bbff,.5,60);fill.position.set(-18,18,14);scene.add(fill);
+const bounce=new THREE.PointLight(0xffb27a,.35,50);bounce.position.set(20,8,4);scene.add(bounce);
 const screenLight=new THREE.PointLight(0x7a98ff,0,16);scene.add(screenLight);
 // ---- image based lighting: a little studio of soft boxes, baked once ----
 (function(){
@@ -29,9 +31,11 @@ const screenLight=new THREE.PointLight(0x7a98ff,0,16);scene.add(screenLight);
 })();
 let world=new THREE.Group();scene.add(world);
 // camera rig
-const cam={t:new THREE.Vector3(0,8,-8),r:38,th:0,ph:1.15};let goal=null;
-function placeCam(){camera.position.set(cam.t.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.t.y+cam.r*Math.cos(cam.ph),cam.t.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.t)}
-function view(name){const c=posOf('case'),m=posOf('monitor');const v={room:[0,8,-7,42,0,1.15],desk:[0,9,-9,23,0,1.05],build:[c.x,c.y+2.5,c.z,11,0,1.45],back:[c.x-2.5,c.y+2.5,c.z,9,-1.5,1.45],monitor:[m.x,m.y+1.5,m.z,11,2.75,1.3]}[name];goal={t:new THREE.Vector3(v[0],v[1],v[2]),r:v[3]*(innerWidth<innerHeight?1.45:1),th:v[4],ph:v[5]}}
+const cam={t:new THREE.Vector3(0,8,-8),r:44,th:0,ph:1.15};let goal=null;
+function placeCam(){camera.position.set(cam.t.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.t.y+cam.r*Math.cos(cam.ph),cam.t.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));
+ // never let the camera leave the room through a wall
+ camera.position.x=Math.max(-31,Math.min(31,camera.position.x));camera.position.z=Math.max(-15,Math.min(60,camera.position.z));camera.position.y=Math.max(1,camera.position.y);camera.lookAt(cam.t)}
+function view(name){const c=posOf('case'),m=posOf('monitor');const v={room:[0,9,-2,84,0,1.1],desk:[0,9,-9,25,0,1.05],build:[c.x,c.y+2.5,c.z,11,0,1.45],back:[c.x-2.5,c.y+2.5,c.z,9,-1.5,1.45],monitor:[m.x,m.y+1.5,m.z,8,2.0,1.2]}[name];goal={t:new THREE.Vector3(v[0],v[1],v[2]),r:v[3]*(innerWidth<innerHeight?1.45:1),th:v[4],ph:v[5]}}
 // ---- procedural textures ----
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 const texCache={};
@@ -47,8 +51,10 @@ function pcbTex(color){return cached('pcb'+color,()=>{const lum=(parseInt(color.
   g.fillStyle=`rgba(${ink},.75)`;g.font='700 11px monospace';for(let i=0;i<26;i++)g.fillText(['C'+Math.floor(r()*900),'R'+Math.floor(r()*900),'U'+Math.floor(r()*90),'L'+Math.floor(r()*99)][i%4],r()*(W-30),12+r()*(H-14));
   g.strokeStyle=`rgba(${ink},.6)`;g.lineWidth=2;g.strokeRect(6,6,W-12,H-12)});return t})}
 // ---- materials ----
-const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:C(c),roughness:.5,metalness:.25},o));
-const phys=(c,o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:C(c),roughness:.35,metalness:.3,clearcoat:1,clearcoatRoughness:.14},o));
+const matCache=new Map();
+function cacheKey(c,o,kind){let ok=true;const k=kind+c+'|'+JSON.stringify(o||{},(n,v)=>{if(v&&typeof v==='object'){if(v.isTexture){if(v.userData&&v.userData.shared)return v.uuid;ok=false}}else if(typeof v==='function')ok=false;return v});return ok?k:null}
+const mat=(c,o)=>{const k=cacheKey(c,o,'s');let m=k&&matCache.get(k);if(m)return m;m=new THREE.MeshStandardMaterial(Object.assign({color:C(c),roughness:.5,metalness:.25},o));if(k){m.userData.shared=true;matCache.set(k,m)}return m};
+const phys=(c,o)=>{const k=cacheKey(c,o,'p');let m=k&&matCache.get(k);if(m)return m;m=new THREE.MeshPhysicalMaterial(Object.assign({color:C(c),roughness:.35,metalness:.3,clearcoat:1,clearcoatRoughness:.14},o));if(k){m.userData.shared=true;matCache.set(k,m)}return m};
 const glow=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:C(c),toneMapped:false},o));
 // ---- geometry: bevelled boxes catch light on every edge, which is most of what makes hardware look real ----
 const gcache=new Map();
@@ -77,7 +83,7 @@ function bladeGeo(r){const k='b'+r;let g=fgc.get(k);if(g)return g;const s=new TH
  g=new THREE.ExtrudeGeometry(s,{depth:.014,bevelEnabled:false,curveSegments:8});g.userData.shared=true;fgc.set(k,g);return g}
 function fanMesh(p,r,color,x,y,z,axis,ring){const g=group(p,x,y,z);if(axis==='x')g.rotation.y=Math.PI/2;if(axis==='y')g.rotation.x=-Math.PI/2;
  mesh(fanFrame(r),mat('#171a22',{roughness:.45,metalness:.1}),g);
- mesh(new THREE.TorusGeometry(r*.945,.028,6,44),rgbMat(ring||color),g,0,0,.085);
+ mesh(new THREE.TorusGeometry(r*.945,.028,6,44),rgbMat(ring||color),g,0,0,.085);if(r>.3)halo(g,r*3.2,ring||color,0,0,.14,.2);
  const dust=Math.min(.7,(S.dust||0)*.9);const tc=C(color).lerp(C('#8a8578'),dust);
  const bm=new THREE.MeshStandardMaterial({color:tc,roughness:.38+dust*.4,metalness:.05,side:THREE.DoubleSide});
  const s=group(g);for(let i=0;i<9;i++){const a=group(s);a.rotation.z=i*Math.PI*2/9;const b=mesh(bladeGeo(r),bm,a);b.rotation.x=.5}

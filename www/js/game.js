@@ -16,7 +16,7 @@ function useItem(uid){const it=S.inv.find(i=>i.uid===uid);if(!it)return;const p=
  if(DEVICES.includes(c)){
   if(c!=='desk'&&!S.desk){selInv=null;return toast('Get a desk first, so there is somewhere to put it.',true)}
   if(S[c]){selInv=null;return toast(`Put your current ${c} back in the tray first (click it in the room).`,true)}
-  S[c]=inst(it);take();sfx('click');if(c==='case'){S.panel=false}view(c==='case'?'build':'desk');commit();return}
+  S[c]=inst(it);take();sfx('place');if(c==='case'){S.panel=false}view(c==='case'?'build':'desk');commit();return}
  if(c==='os'){if(!S.mobo){selInv=null;return toast('A USB stick needs a motherboard with USB ports.',true)}if(S.usb){selInv=null;return toast('There is already a USB stick plugged in.',true)}cableTool='stick';view('back');commit();return}
  if(!S.case){selInv=null;return toast('You need a case on the desk first.',true)}
  const why=blocked(c,p);if(why){selInv=null;commit();return toast(why,true)}
@@ -38,12 +38,12 @@ function place(where,i){if(!selInv)return;const it=selInv;
  if(where==='drive'){S.drives[i]=inst(it,{screws:screws(4)});toast('Screw the drive down, then plug in its SATA cable.')}
  if(where==='fan'){S.fans[i]=inst(it,{screws:screws(4)})}
  if(where==='cpu'){S.cpu=inst(it,{rot:1+Math.floor(Math.random()*3)});take();select('cpu');sfx('click');commit();toast('Turn the CPU until its gold triangle matches the mark on the socket, then close the lever.');return}
- if(where==='paste'){S.paste=inst(it,{amt:0});take();sfx('click');select('paste');commit();return}
+ if(where==='paste'){S.paste=inst(it,{amt:0});take();sfx('place');select('paste');commit();return}
  if(where==='cooler'){S.cooler=inst(it,{screws:screws(4)});if(!S.paste)toast('No thermal paste on the CPU. It will run very hot.',true);else toast('Tighten the four cooler screws.')}
  if(where==='ram'){S.ram[i]=inst(it,{screws:screws(1)});toast('Hold the orange glow to press the stick down.')}
  if(where==='gpu'){S.gpu=inst(it,{screws:screws(2)});S.driver=false;sfx('click');toast('Screw the bracket to the case.')}
  if(where==='nvme'){S.nvme[i]=inst(it,{screws:screws(1)});toast('Fix the drive with its tiny screw.')}
- take();sfx('click');commit()}
+ take();sfx('place');commit()}
 function toggleLever(){if(S.cooler)return toast('The cooler covers the socket.',true);
  if(S.lever&&S.cpu&&S.cpu.rot%4!==0)return toast('The CPU is turned the wrong way. Closing now would bend pins. Rotate it first.',true);
  S.lever=!S.lever;sfx('click');commit()}
@@ -79,7 +79,7 @@ function fits(type,id){const t=ports[id].type,dev=id.split(':')[0];
 function pairOk(type,a,b){const A=ports[a],B=ports[b],da=a.split(':')[0],db=b.split(':')[0];if(da===db)return false;
  if(type==='power')return (A.type==='sock')!==(B.type==='sock');
  if(type==='usb')return (A.type==='lead')!==(B.type==='lead');
- if(type==='eth')return (da==='pc'&&db==='rt')||(da==='rt'&&db==='pc');
+ if(type==='eth'){const has=x=>a===x||b===x;if(has('wall:net'))return has('rt:wan');if(has('rt:wan'))return has('wall:net');return (da==='pc'&&db==='rt')||(da==='rt'&&db==='pc')}
  return (da==='pc'&&db==='mon')||(da==='mon'&&db==='pc')}
 let cableFrom=null;
 function canUse(id){if(!free(id))return false;if(cableTool==='stick')return /^pc:usb/.test(id);if(!fits(cableTool,id))return false;return !cableFrom||(ports[cableFrom]&&pairOk(cableTool,cableFrom,id))}
@@ -88,15 +88,18 @@ function portClick(id){
  if(S.usb===id){S.inv.push(S.usbStick);S.usb=null;sfx('unplug');return commit()}
  if(!cableTool){const i=S.cables.findIndex(c=>c.a===id||c.b===id);if(i>=0)return select('cable',i);return toast(`${ports[id].tip}. Open Cables and pick a cable to plug in here.`)}
  if(!canUse(id))return toast(free(id)?'That cable does not fit there.':'That port is already in use.',true);
- if(cableTool==='stick'){S.usb=id;S.usbStick={id:selInv.id,color:selInv.color,uid:selInv.uid};take();cableTool=null;sfx('click');commit();return toast('USB stick plugged in.')}
- if(!cableFrom){cableFrom=id;sfx('click');commit();return}
+ if(cableTool==='stick'){S.usb=id;S.usbStick={id:selInv.id,color:selInv.color,uid:selInv.uid};take();cableTool=null;sfx('plug');commit();return toast('USB stick plugged in.')}
+ if(!cableFrom){cableFrom=id;sfx('plug');commit();return}
  const d=ports[cableFrom].pos.distanceTo(ports[id].pos),L=CABLES[cableTool][1];
  if(d>L*1.35)return toast('The cable will not stretch that far. Move the device or the socket closer.',true);
- S.cables.push({type:cableTool,a:cableFrom,b:id,color:S.cableColor});cableFrom=null;cableTool=null;sfx('click');closeSide();commit()}
+ S.cables.push({type:cableTool,a:cableFrom,b:id,color:S.cableColor});cableFrom=null;cableTool=null;sfx('plug');closeSide();commit()}
 const cableAt=id=>S.cables.find(c=>c.a===id||c.b===id);
 const powered=id=>{const c=cableAt(id);return !!c&&c.type==='power'};
 const routerOn=()=>!!S.router&&powered('rt:ac');
-const linked=()=>routerOn()&&S.cables.some(c=>c.type==='eth'&&(c.a==='pc:lan'||c.b==='pc:lan'));
+const ethPair=(x,rx)=>S.cables.some(c=>c.type==='eth'&&((c.a===x&&rx.test(c.b))||(c.b===x&&rx.test(c.a))));
+const wanLinked=()=>ethPair('wall:net',/^rt:wan$/);
+const lanLinked=()=>ethPair('pc:lan',/^rt:lan/);
+const linked=()=>routerOn()&&wanLinked()&&lanLinked();
 function videoLink(){const c=S.cables.find(c=>CABLEHZ[c.type]&&(c.a.startsWith('pc:')||c.b.startsWith('pc:')));if(!c)return null;const pc=c.a.startsWith('pc:')?c.a:c.b;return{type:c.type,onGpu:pc.includes('gpu_')}}
 const hasDevice=k=>S.cables.some(c=>c.type==='usb'&&(c.a===k||c.b===k));
 function hasSignal(){const v=videoLink();if(!S.power||!v||!S.monitor||!powered('mon:ac'))return false;return S.gpu?v.onGpu:!!(S.cpu&&P[S.cpu.id].igpu)}

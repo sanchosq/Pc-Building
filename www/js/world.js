@@ -1,5 +1,5 @@
 let ports={},screwRefs=[],screenMesh=null,pickMode=null,selInv=null,cableTool=null,moveMode=false,socketMode=false,caseG=null;
-function dispose(g){g.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.material){if(o.material.map&&!(o.material.map.userData&&o.material.map.userData.shared))o.material.map.dispose();o.material.dispose()}})}
+function dispose(g){g.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.material&&!(o.material.userData&&o.material.userData.shared)){const m=o.material;if(m.map&&!(m.map.userData&&m.map.userData.shared))m.map.dispose();if(m.emissiveMap&&!(m.emissiveMap.userData&&m.emissiveMap.userData.shared))m.emissiveMap.dispose();m.dispose()}})}
 function rebuild(){
  scene.remove(world);dispose(world);world=new THREE.Group();scene.add(world);ports={};screwRefs=[];spinners.length=0;rgbs.length=0;screenMesh=null;caseG=null;
  buildRoom();if(S.desk)buildDesk();if(S.case)buildCase();if(S.monitor)buildMonitor();if(S.keyboard)buildKeyboard();if(S.mouse)buildMouse();if(S.router)buildRouter();
@@ -58,7 +58,7 @@ function buildCase(){
  box(g,W,t,D,shell,0,-t/2,0);
  if(c.look==='open'){[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(a=>box(g,.14,H,.14,shell,a[0]*W/2,H/2,a[1]*D/2));box(g,W,.14,.14,shell,0,H,D/2);box(g,W,.14,.14,shell,0,H,-D/2)}
  else{box(g,W,t,D,shell,0,H+t/2,0);box(g,t,H,D,shell,-W/2-t/2,H/2,0);
-  if(c.look==='mesh'){for(let y=.25;y<H;y+=.28)box(g,.07,.1,D,shell,W/2+.04,y,0)}else box(g,.05,H,D,phys('#cfe8ff',{transparent:true,opacity:.14,roughness:.02,metalness:0,clearcoat:1,clearcoatRoughness:0}),W/2,H/2,0)}
+  if(c.look==='mesh'){const pt=cached('perf'+D.toFixed(1)+'x'+H.toFixed(1),()=>{const t=perfTex().clone();t.needsUpdate=true;t.repeat.set(D*.36,H*.36);return t});const pm=new THREE.MeshStandardMaterial({color:C(col),metalness:.5,roughness:.45,alphaMap:pt,alphaTest:.5,side:THREE.DoubleSide});const pl=mesh(new THREE.PlaneGeometry(D,H),pm,g,W/2+.04,H/2,0);pl.rotation.y=Math.PI/2}else box(g,.05,H,D,phys('#cfe8ff',{transparent:true,opacity:.14,roughness:.02,metalness:0,clearcoat:1,clearcoatRoughness:0}),W/2,H/2,0)}
  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(a=>box(g,.35,.18,.35,'#111318',a[0]*(W/2-.4),-.15,a[1]*(D/2-.4)));
  box(g,.06,H*.7,.04,rgbMat('#31bdf5'),W/2+.02,H/2,D/2+.02);
  const btn=cyl(g,.16,.09,rgbMat(S.power?'#3ee6a8':'#ff5d73'),W/2-.45,H+.12,D/2-.35,'y');act(btn,powerButton,'Power button');
@@ -157,7 +157,7 @@ function buildWires(g,c,mx,my,bz,bays,px){
   else if(k==='gpu')b=[mx-1.22+P[S.gpu.id].len*.65,top-1.525-.63+.3,z+1];else{const s=bays[+k[4]];b=[s[0]-.4,s[1],bz+.25]}
   if(S.wires[k]){const thick=k==='atx'?.085:.045;const mid=[(a[0]+b[0])/2+.15,(a[1]+b[1])/2-.15,Math.max(a[2],b[2])+(k==='gpu'?.35:.2)];
    const cur=new THREE.CatmullRomCurve3([V(a),V(mid),V(b)]);const m=mesh(new THREE.TubeGeometry(cur,28,thick,8),mat(S.wireColor,{roughness:.7}),g);act(m,()=>{S.wires[k]=false;sfx('unplug');commit()},wireName(k)+' (click to unplug)');box(g,.14,.14,.14,'#14161c',b[0],b[1],b[2])}
-  else if(!selInv&&!cableTool){const h=mesh(new THREE.OctahedronGeometry(.12),glow('#48c6ff',{depthTest:false,transparent:true,opacity:.85}),g,b[0],b[1],b[2]+.2);h.renderOrder=6;h.userData.pulse=true;rgbs.pulse=true;act(h,()=>{S.wires[k]=true;sfx('click');commit()},'Plug in: '+wireName(k))}});
+  else if(!selInv&&!cableTool){const h=mesh(new THREE.OctahedronGeometry(.12),glow('#48c6ff',{depthTest:false,transparent:true,opacity:.85}),g,b[0],b[1],b[2]+.2);h.renderOrder=6;h.userData.pulse=true;rgbs.pulse=true;act(h,()=>{S.wires[k]=true;sfx('plug');commit()},'Plug in: '+wireName(k))}});
 }
 function buildMonitor(){
  const m=P[S.monitor.id],c=S.monitor.color,p=posOf('monitor'),g=group(world,p.x,p.y,p.z);world.updateMatrixWorld(true);
