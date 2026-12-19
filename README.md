@@ -1,6 +1,6 @@
 # Rig Workshop BETA 2.0
 
-A much more realistic version of the 3D PC building game. Windows only.
+A much more realistic version of the 3D PC building game. Windows and Android.
 
 Download `RigWorkshop-BETA-Windows.exe` from the **beta** release (Releases page, "Rig Workshop BETA 3"). Double-click to play, no install.
 
