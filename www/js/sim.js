@@ -75,7 +75,7 @@ function tickHeat(dt){
  fanSound(OS.fan);
  const live=$('#live');if(live)live.innerHTML=`CPU ${Math.round(m.die)}°C · ${OS.cpuGHz} GHz${g?`<br>GPU ${Math.round(m.gpu)}°C · ${OS.gpuMHz} MHz`:''}<br>Fans ${Math.round(OS.fan*100)}% · ${Math.round(OS.dc)} W`;
  // protection
- if(m.die>=105||m.gpu>=105||m.vrm>=125){shutdown();$('#screen').hidden=true;sfx('err');m.die=Math.min(m.die,100);commit();return toast('Thermal shutdown! The PC overheated. Check paste, cooler, fans and dust.',true)}
+ if(m.die>=105||m.gpu>=105||m.vrm>=125){shutdown();$('#screen').hidden=true;sfx('err');const hot=m.die>=105?'cpu':m.gpu>=105?'gpu':null;m.die=Math.min(m.die,100);if(S.mode==='extreme'&&hot&&S[hot]&&Math.random()<.4){const nm=P[S[hot].id].name;S[hot]=null;if(hot==='cpu')S.lever=false;commit();return toast(`Thermal shutdown, and the ${nm} burnt out! It is gone for good.`,true)}commit();return toast('Thermal shutdown! The PC overheated. Check paste, cooler, fans and dust.',true)}
  if(!OS.warned&&(m.die>=90||m.gpu>=88||m.vrm>=105)){OS.warned=true;toast('<b>Getting hot.</b> The CPU slows itself down above 93°C. Check paste, cooler, fans and dust.',true)}
  if(m.die<80&&m.gpu<78&&m.vrm<95)OS.warned=false;
  if(s&&OS.stage==='desk'){s.t+=step;s.peak=Math.max(s.peak||0,m.die);s.thr=s.thr||OS.throttle;OS.hist.push([m.die,m.gpu,m.vrm]);if(OS.hist.length>120)OS.hist.shift();

@@ -34,6 +34,7 @@ function sfx(n){
   nb({f:300,fEnd:1300,q:.9,dur:1.4,v:.2,att:.4,when:.1});pt({f:90,fEnd:180,dur:1.2,v:.04,when:.1,type:'sawtooth',lp:500});   // fans spin up
   nb({f:5200,q:12,dur:.5,v:.015,when:.3});pt({f:1000,dur:.14,v:.07,when:1.3,type:'square',lp:2200,att:.01});}               // POST beep
  else if(n==='err'){[0,.2,.4].forEach(w=>pt({f:760,dur:.13,v:.12,when:w,type:'square',lp:1800,att:.008}));pt({f:60,fEnd:40,dur:.4,v:.2,when:.05});nb({f:400,q:1,dur:.15,v:.08,type:'lowpass'})}
+ else if(n==='cash'){pt({f:1568,dur:.35,v:.08,att:.003,verb:.3});pt({f:2093,dur:.5,v:.07,when:.09,att:.003,verb:.4});nb({f:6000,q:8,dur:.03,v:.05})}
  else if(n==='chime'){[[392,0],[523,.11],[659,.22],[784,.34],[1047,.48]].forEach(a=>{pt({f:a[0],dur:1.4,v:.07,when:a[1],att:.03,verb:.7});pt({f:a[0]*2.005,dur:.8,v:.02,when:a[1],att:.03,type:'triangle'})});pt({f:196,dur:1.6,v:.06,att:.08,verb:.5})}
 }
 // fans, coil whine, the PSU hum and the odd hard-drive seek

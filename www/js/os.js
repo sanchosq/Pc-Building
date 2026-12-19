@@ -29,9 +29,10 @@ function renderScreen(){
   else h='<h2>No bootable drive</h2><p>Get an operating system USB stick from the shop and plug it into a USB port.</p>'}
  else if(OS.stage==='install'){title='Setup';h=`<h2>Installing…</h2><p>Do not turn off your PC.</p><div class="bar"><span style="width:${OS.prog}%"></span></div><p>${Math.round(OS.prog)}%</p>`}
  else if(OS.stage==='desk'){cls='wall';title=`${osName()} · ${S.hz} Hz · ${linked()?'online':'no internet'}`;
-  h=`<div class="row">${[['display','Display'],['tune','Overclock'],['stress','Stress test'],['net','Internet'],['sys','My PC']].map(a=>`<button class="${OS.app===a[0]?'on':''}" data-os="app" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>`+(mouse?'':'<div class="win">No mouse found. Plug one into a USB port to use this system.</div>')+(OS.app&&mouse?`<div class="win">${appHTML()}</div>`:'')}
+  h=`<div class="row">${[['display','Display'],['tune','Overclock'],['stress','Stress test'],['net','Internet'],['work','Work'],['sys','My PC']].map(a=>`<button class="${OS.app===a[0]?'on':''}" data-os="app" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>`+(mouse?'':'<div class="win">No mouse found. Plug one into a USB port to use this system.</div>')+(OS.app&&mouse?`<div class="win">${appHTML()}</div>`:'')}
  const m=$('#mon'),sc=$('#os')?$('#os').scrollTop:0;m.innerHTML=barHTML+`<div id="os" class="${cls}">${h}</div>`;$('#osTitle').textContent=title;$('#os').scrollTop=sc;if(OS.app==='stress')drawGraph()}
 function appHTML(){
+ if(OS.app==='work')return workHTML();
  const m=P[S.monitor.id];
  if(OS.app==='display'){const v=videoLink();return`<h2>Display</h2><p>${m.name} over ${CABLES[v.type][0]}. The monitor handles up to ${m.hz} Hz and this cable up to ${CABLEHZ[v.type]} Hz. Going higher will crash the PC.</p><div class="row">${[30,60,75,120,144,165,240,360].map(z=>`<button class="${S.hz===z?'on':''}" data-os="hz" data-v="${z}">${z} Hz</button>`).join('')}</div>`}
  if(OS.app==='tune'){const i=cpuInfo(),r=(k,l,min,max,st,v,dis)=>`<label>${l}: <b id="v_${k}">${v}</b><input type="range" id="oc_${k}" data-oc="${k}" min="${min}" max="${max}" step="${st}" value="${v}" ${dis?'disabled':''}></label>`;
