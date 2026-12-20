@@ -105,4 +105,4 @@ function rebuild(){
  registerPort('wall:net','lan',roomG.userData.jackPort,'Wall internet jack');
  world.updateMatrixWorld(true);refreshPorts();
  buildCables();buildHighlights();
- renderer.shadowMap.needsUpdate=true}
+ renderer.shadowMap.needsUpdate=true;if(typeof applyPaint==='function')applyPaint()}
