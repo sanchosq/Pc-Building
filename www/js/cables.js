@@ -18,6 +18,7 @@ function makePortVisual(id,type,x,y,z,nx,ny,nz,tip,parent){
   if(type==='usb3'||type==='usb2')box(g,w*.8,h*.28,.03,type==='usb3'?'#2563eb':'#23252e',0,-h*.12,.04);
   else if(type==='usbc')box(g,w*.8,h*.35,.03,'#bdc3d0',0,0,.04);
   else if(type==='lan'){for(let i=0;i<6;i++)box(g,.012,.05,.02,goldM(),-.05+i*.02,-h*.28,.04);box(g,.03,.02,.02,glow('#3ee6a8'),-w/2+.03,h/2-.01,.045);box(g,.03,.02,.02,glow('#ffbc2e'),w/2-.03,h/2-.01,.045)}
+  else if(type==='fit'){}
   else if(type==='hdmi'||type==='dp'){box(g,w*.78,h*.22,.03,'#bdc3d0',0,-h*.2,.04);for(let i=0;i<5;i++)box(g,.012,.03,.02,goldM(),-.05+i*.025,h*.15,.04)}
   else if(type==='vga'||type==='dvi'){for(let r=0;r<(type==='vga'?3:2);r++)for(let i=0;i<5;i++)cyl(g,.01,.03,goldM(),-w*.3+i*w*.15,-.03+r*.04,.045,'z',6);[-1,1].forEach(a=>cyl(g,.04,.06,'#d8dce6',a*(w/2+.08),0,.02,'z',10))}
   else if(type==='ac'){[-1,0,1].forEach(a=>box(g,.035,.07,.03,steelM(),a*.07,a?.02:-.04,.045))}
@@ -83,6 +84,7 @@ function buildCables(){
  if(cableG){world.remove(cableG);dispose(cableG)}cableG=new THREE.Group();world.add(cableG);
  S.cables=S.cables.filter(c=>ports[c.a]&&ports[c.b]);
  S.cables.forEach((c,i)=>{const A=ports[c.a],B=ports[c.b],L=CABLES[c.type][1];
+  if(c.type==='tube')return buildTube(c,i,A,B,cableG);
   const rad0=CRAD[c.type]||.08,pa=plugOf(c.type,A.type,c.color,rad0),pb=plugOf(c.type,B.type,c.color,rad0);
   const {pts,stretched}=ropePath(A,B,L,pa.len,pb.len,rad0),rad=rad0*(stretched?.7:1);
   const tube=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'),110,rad,9),mat(c.color,{roughness:.55,metalness:.05,bumpMap:fabricTex(),bumpScale:.4}),cableG);

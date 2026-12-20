@@ -25,6 +25,7 @@ function useItem(uid){const it=S.inv.find(i=>i.uid===uid);if(!it)return;const p=
 function blocked(c,p){const b=S.mobo&&P[S.mobo.id],cs=P[S.case.id];
  if(c==='mobo'){if(S.mobo)return'There is already a motherboard in the case.';if(p.form==='ATX'&&cs.form!=='ATX')return`The ${cs.name} only fits mATX boards.`;return}
  if(c==='psu')return S.psu?'A power supply is already installed.':null;
+ if(c==='rad'||c==='pump'||c==='coolant'){if(c==='rad'&&Object.values(rads()).filter(x=>x).length>=2)return'Both radiator spots are taken.';if(c==='pump'&&S.pump)return'There is already a pump.';if(c==='coolant'&&!S.pump)return'Install a pump and reservoir first.';if(c==='coolant'&&S.fluid)return'The loop is already full.';return}
  if(c==='ssd'||c==='hdd'||c==='fan')return;
  if(!b)return'Install a motherboard first.';
  if(c==='cpu'){if(S.cpu)return'The socket already has a CPU.';if(p.socket!==b.socket)return`This CPU is ${p.socket}, your board is ${b.socket}. It will not fit.`;if(!S.lever)return'Lift the socket lever first (the orange tab next to the socket).'}
@@ -43,6 +44,9 @@ function place(where,i){if(!selInv)return;const it=selInv;
  if(where==='ram'){S.ram[i]=inst(it,{screws:screws(1)});toast('Hold the orange glow to press the stick down.')}
  if(where==='gpu'){S.gpu=inst(it,{screws:screws(2)});S.driver=false;sfx('click');toast('Screw the bracket to the case.')}
  if(where==='nvme'){S.nvme[i]=inst(it,{screws:screws(1)});toast('Fix the drive with its tiny screw.')}
+ if(where==='rad'){rads()[i]=inst(it,{});toast('Radiator mounted. Now plug tubing between its two fittings and the rest of the loop (Cables, Coolant tubing).')}
+ if(where==='pump'){S.pump=inst(it,{});toast('Pump and reservoir fitted.')}
+ if(where==='coolant'){S.fluid={color:it.color};S.air=.6;toast('Coolant poured in. Power on and let the pump run to bleed the air bubbles out.')}
  take();sfx('place');commit()}
 function toggleLever(){if(S.cooler)return toast('The cooler covers the socket.',true);
  if(S.lever&&S.cpu&&S.cpu.rot%4!==0)return toast('The CPU is turned the wrong way. Closing now would bend pins. Rotate it first.',true);
@@ -55,7 +59,7 @@ function removePart(kind,i){
  const o=get1();if(!o)return;
  if(DEVICES.includes(kind)){
   if(kind==='desk'&&(S.case||S.monitor||S.keyboard||S.mouse||S.router))return toast('Clear the desk first.',true);
-  if(kind==='case'&&(S.mobo||S.psu||S.drives.some(x=>x)||Object.keys(S.fans).length))return toast('Take the parts out of the case first.',true);
+  if(kind==='case'&&(S.mobo||S.psu||S.pump||Object.values(rads()).some(x=>x)||S.drives.some(x=>x)||Object.keys(S.fans).length))return toast('Take the parts out of the case first.',true);
   back(o);S[kind]=null;S['pos_'+kind]=null}
  else{
   if(S.power)return toast('Turn the PC off first.',true);
@@ -66,17 +70,18 @@ function removePart(kind,i){
   if(!loose(o))return toast('Unscrew it first: hold each screw until it is fully loose.',true);
   back(o);
   if(kind==='drive'){S.drives[i]=null;delete S.wires['sata'+i];if(S.os&&S.os.drive==='d'+i)S.os=null}
-  else if(kind==='ram')S.ram[i]=null;else if(kind==='nvme'){S.nvme[i]=null;if(S.os&&S.os.drive==='n'+i)S.os=null}else if(kind==='fan')delete S.fans[i];else{S[kind]=null;if(kind==='gpu')delete S.wires.gpu;if(kind==='psu'){S.wires={fp:S.wires.fp}}}
+  else if(kind==='ram')S.ram[i]=null;else if(kind==='nvme'){S.nvme[i]=null;if(S.os&&S.os.drive==='n'+i)S.os=null}else if(kind==='fan')delete S.fans[i];else{S[kind]=null;if(kind==='cooler')dropTubes('blk');if(kind==='gpu')delete S.wires.gpu;if(kind==='psu'){S.wires={fp:S.wires.fp}}}
   if(kind==='mobo'){S.wires={};S.usb&&(back(S.usbStick),S.usb=null)}}
  closeCard();commit()}
 // ---- cables ----
 function free(id){return !S.cables.some(c=>c.a===id||c.b===id)&&S.usb!==id}
 function fits(type,id){const t=ports[id].type,dev=id.split(':')[0];
+ if(type==='tube')return t==='fit';
  if(type==='power')return t==='sock'||t==='ac';
  if(type==='eth')return t==='lan';
  if(type==='usb')return t==='lead'||(dev==='pc'&&t.startsWith('usb'));
  return t===type&&(dev==='pc'||dev==='mon')}
-function pairOk(type,a,b){const A=ports[a],B=ports[b],da=a.split(':')[0],db=b.split(':')[0];if(da===db)return false;
+function pairOk(type,a,b){const A=ports[a],B=ports[b],da=a.split(':')[0],db=b.split(':')[0];if(type==='tube')return a.split(':')[1].split('_')[0]!==b.split(':')[1].split('_')[0];if(da===db)return false;
  if(type==='power')return (A.type==='sock')!==(B.type==='sock');
  if(type==='usb')return (A.type==='lead')!==(B.type==='lead');
  if(type==='eth'){const has=x=>a===x||b===x;if(has('wall:net'))return has('rt:wan');if(has('rt:wan'))return has('wall:net');return (da==='pc'&&db==='rt')||(da==='rt'&&db==='pc')}
@@ -121,6 +126,7 @@ function post(){const e=[];
 function powerButton(){
  if(S.power){shutdown();return commit()}
  const e=post();if(e.length){sfx('err');return toast('<b>It will not start.</b><br>'+e.slice(0,4).join('<br>'),true)}
+ if(isBlock()){const ls=loopState();if(!ls.ok)setTimeout(()=>toast('<b>Water loop not ready.</b> '+ls.msg+' The CPU will overheat fast.',true),1500)}
  S.power=true;sfx('boot');OS.stage='post';OS.t=performance.now();OS.stress=null;OS.m=null;OS.temp=[32,30];
  if(totalPower()>P[S.psu.id].w){S.power=false;toast('The PC clicked off: the power supply is too small for these parts.',true);sfx('err');return commit()}
  commit();
@@ -139,7 +145,7 @@ function totalPower(load=1){const a=cpuInfo().w*load,g=S.gpu?P[S.gpu.id].w*(1+S.
 function targets(cl,gl){const i=cpuInfo(),k=P[S.cooler.id];const air=fanAir();const amt=S.paste?S.paste.amt:0;
  const paste=!S.paste||amt<.08?28:P[S.paste.id].d+(amt<.35?8:amt>.85?5:0);
  const amb=23+Math.max(0,6-air*1.6)+(S.panel?0:-1);
- const cpu=amb+8+(i.w*(.12+.88*cl))/k.cap*52+paste*(.3+.7*cl)+(i.volt-1.2)*30*cl;
+ const cpu=amb+8+(i.w*(.12+.88*cl))/coolerCap()*52+paste*(.3+.7*cl)+(i.volt-1.2)*30*cl;
  let gpu=0;if(S.gpu){const g=P[S.gpu.id];gpu=amb+10+gl*(30+g.w/20+S.oc.core/14+S.oc.mem/120-Math.min(8,air*1.6))}
  return[cpu,gpu]}
 function fps(){if(!S.gpu)return 14+Math.round(cpuInfo().c.spd/40);const g=P[S.gpu.id];const ch=S.ram.filter(x=>x).length>=2?1:.82;const x=S.oc.xmp?1.07:1;

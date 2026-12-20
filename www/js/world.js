@@ -82,7 +82,7 @@ function buildCase(){
  const slots=[];for(let i=0;i<c.fans[0];i++)slots.push(['f'+i,W/2-.14,H*(.2+i*.3),.1,'x','front']);
  if(c.fans[1])slots.push(['r0',-W/2+.14,H-1.15,.35,'x','rear']);for(let i=0;i<c.fans[2];i++)slots.push(['t'+i,-.5+i*1.25,H-.13,.25,'y','top']);
  const aio=S.cooler&&P[S.cooler.id].type==='aio';
- slots.forEach(s=>{const o=S.fans[s[0]];const r=.52;if(s[5]==='top'&&aio)return;
+ slots.forEach(s=>{const o=S.fans[s[0]];const r=.52;if(s[5]==='top'&&(aio||rads().top))return;if(s[5]==='front'&&rads().front)return;
   if(o){const f=fanMesh(g,r,o.color,s[1],s[2],s[3],s[4]);f.traverse(m=>{if(m.isMesh)act(m,()=>select('fan',s[0]),P[o.id].name)});
    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach((a,j)=>{const u=a[0]*r*.85,v=a[1]*r*.85;if(s[4]==='x')screwAt(g,o,j,s[1]+(s[5]==='front'?-.13:.13),s[2]+v,s[3]+u,'z');else screwAt(g,o,j,s[1]+u,s[2]-.13,s[3]+v,'z')})}
   else if(need==='fan')ghost(g,s[4]==='x'?.2:1.04,s[4]==='x'?1.04:.2,1.04,s[1],s[2],s[3],()=>place('fan',s[0]),s[5]+' fan mount')});
@@ -93,6 +93,7 @@ function buildCase(){
  else buildBoard(g,b,mx,my,bh,bz+.14,c,need);
  if(S.panel){const gl=box(g,W,H,.07,mat(c.look==='glass'?'#bfe3ff':col,{transparent:true,opacity:c.look==='glass'?.17:.55}),0,H/2,D/2+.04);act(gl,togglePanel,'Side panel (click to open)');[[-1,1],[-1,-1]].forEach(a=>cyl(g,.11,.14,'#d8dce6',a[0]*(W/2-.2),H/2+a[1]*(H/2-.25),D/2+.11,'z',12))}
  buildWires(g,c,mx,my,bz,bays,px);
+ buildLoopHW(g,c,mx,need);
 }
 function buildBoard(g,b,mx,my,bh,z,c,need){
  const o=S.mobo,top=my+bh/2;const L=(dx,dy)=>[mx+dx,top-1.525+dy];
@@ -117,6 +118,7 @@ function buildBoard(g,b,mx,my,bh,z,c,need){
  if(S.cooler){const k=P[S.cooler.id],col=S.cooler.color,fn=()=>select('cooler');
   if(k.type==='air'){const small=k.cap<100;const zz=small?.32:.85;for(let i=0;i<(small?3:9);i++){const f=box(g,.72,small?.62:.035,zz*.8,k.cap<100?'#8d93a5':'#c9ced8',cx+(small?0:0),cy+(small?0:-.36+i*.09),z+.2+zz*.4,{metalness:.85,roughness:.3});if(small&&i>0)f.visible=false;act(f,fn,k.name)}
     act(box(g,.76,.82,.07,col,cx,cy,z+.22+zz*.8),fn,k.name);fanMesh(g,small?.3:.42,col,cx,cy,z+.36+zz*.8,'z');if(k.size>1.2)fanMesh(g,.42,col,cx+.55,cy,z+.55,'x')}
+  else if(k.type==='block')buildBlock(g,S.cooler,cx,cy,z);
   else{act(cyl(g,.34,.3,col,cx,cy,z+.3,'z'),fn,k.name);mesh(new THREE.TorusGeometry(.25,.03,8,30),rgbMat('#31bdf5'),g,cx,cy,z+.47);label(g,'TIDE',.34,.14,cx,cy,z+.46);
     const n=k.size,rw=n*1.02,ry=c.H-.2,rx=Math.min(mx,0);act(box(g,rw,.24,1,'#1a1d27',rx,ry,-.05),fn,k.name);for(let i=0;i<n;i++)fanMesh(g,.46,col,rx-rw/2+.51+i*1.02,ry-.27,-.05,'y');
     [-.12,.12].forEach(d=>{const cur=new THREE.CatmullRomCurve3([new THREE.Vector3(cx+d,cy+.2,z+.4),new THREE.Vector3(cx+d+.5,cy+.5,z+.9),new THREE.Vector3(rx+rw/2-.1,ry-.2,.1+d)]);mesh(new THREE.TubeGeometry(cur,24,.06,8),mat(S.wireColor),g)})}

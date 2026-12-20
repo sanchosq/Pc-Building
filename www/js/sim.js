@@ -9,6 +9,7 @@ function fanAir(){return Object.values(S.fans).reduce((a,f)=>a+P[f.id].air,0)}
 function airflow(){let inn=0,out=0;
  Object.entries(S.fans).forEach(([k,f])=>{const a=P[f.id].air;if(k[0]==='f')inn+=a;else out+=a});
  if(S.cooler&&P[S.cooler.id].type==='aio')out+=P[S.cooler.id].size*.7;
+ if(isBlock())Object.values(rads()).forEach(o=>{if(o)out+=P[o.id].size*.5});
  let fl=.5*(inn+out)+.5*Math.min(inn,out);
  const c=S.case&&P[S.case.id];if(c&&c.look==='open')fl+=1.6;if(!S.panel)fl+=.7;
  return fl}
@@ -38,6 +39,7 @@ let stressAcc=0;
 function tickHeat(dt){
  if(!S.power||!S.cpu||!S.cooler){fanSound(0);return}
  stressAcc+=dt;if(stressAcc<.5)return;const step=stressAcc;stressAcc=0;const ds=step*SIM;
+ if(isBlock()&&S.air>0&&loopState().ok)S.air=Math.max(0,S.air-step*.01);
  OS.fan=OS.fan||.3;
  const s=OS.stress,cl=s&&s.mode!=='gpu'?1:.08,gl=s&&s.mode!=='cpu'?1:.05;
  const amb=S.ambient||22,i=cpuInfo(),k=P[S.cooler.id],mb=P[S.mobo.id],g=S.gpu&&P[S.gpu.id],dust=S.dust||0;
@@ -59,7 +61,7 @@ function tickHeat(dt){
  const fl=airflow(),caseT=amb+2+(total/100)*(4.6/(1+fl*.9));
  m.cs+=(caseT-m.cs)*Math.min(1,ds/90);
  const hot=Math.max(m.die-55,(m.gpu-45)*.9);OS.fan=Math.max(.3,Math.min(1,.3+hot/38));
- const Rc=(52/k.cap)/(.45+.55*OS.fan)*(1+dust*.5);
+ const Rc=(52/coolerCap())/(.45+.55*OS.fan)*(1+dust*.5);
  m.hs+=((m.cs+pc*Rc)-m.hs)*Math.min(1,ds/28);
  const amt=S.paste?S.paste.amt:0;
  const paste=!S.paste||amt<.08?28:P[S.paste.id].d+(amt<.35?8:amt>.85?5:0);
