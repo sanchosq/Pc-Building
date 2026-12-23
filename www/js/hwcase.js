@@ -77,7 +77,8 @@ function buildCase(){
  const ts=new THREE.Shape();rrect(ts,0,H/2,W,H,.06);
  const cuts=[[.34,H*.55,.26,H*.5,.1],[.92,H*.52,.34,H*.5,.12],[-W/2+2.4,1.3,2.0,.28,.1]];if(c.look!=='open')cuts.forEach(a=>rrect(ts,a[0],a[1],a[2],a[3],a[4],true));
  const tray=mesh(new THREE.ExtrudeGeometry(ts,{depth:t,bevelEnabled:false,curveSegments:8}),inner,g,0,0,-D/2-t);act(tray,cfn,c.name);
- if(c.look!=='open'){const back=box(g,W-.05,H-.05,.02,'#050608',0,H/2,-D/2-t-.45);back.castShadow=false;
+ if(c.look!=='open'){const dz=.32,zb=-D/2-t-dz/2,rc=new Bt(g);rc.bbox(W,H,.06,shell,0,H/2,-D/2-t-dz);rc.bbox(W,.06,dz,shell,0,.03,zb);rc.bbox(W,.06,dz,shell,0,H-.03,zb);rc.bbox(.06,H,dz,shell,-W/2+.03,H/2,zb);rc.bbox(.06,H,dz,shell,W/2-.03,H/2,zb);rc.flush(cfn,c.name);
+  const dark=box(g,W-.1,H-.1,.01,'#050608',0,H/2,-D/2-t-dz+.04);dark.castShadow=false;
   cuts.forEach(a=>{const e=new Bt(g);e.bbox(a[2]+.05,.03,.05,HM.rubber(),a[0],a[1]+a[3]/2+.0,-D/2+.0);e.bbox(a[2]+.05,.03,.05,HM.rubber(),a[0],a[1]-a[3]/2,-D/2+.0);e.bbox(.03,a[3],.05,HM.rubber(),a[0]-a[2]/2,a[1],-D/2);e.bbox(.03,a[3],.05,HM.rubber(),a[0]+a[2]/2,a[1],-D/2);e.flush()})}
  box(g,W,t,D,shell,0,-t/2,0);
  if(c.look==='open'){[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(a=>box(g,.14,H,.14,shell,a[0]*W/2,H/2,a[1]*D/2));box(g,W,.14,.14,shell,0,H,D/2);box(g,W,.14,.14,shell,0,H,-D/2)}
