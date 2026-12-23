@@ -55,6 +55,9 @@ function kbLayout(kind){
  if(kind==='full'){const nx=19.25;['Num','/','*','-'].forEach((l,i)=>add(nx+i,y0,1,l));['7','8','9'].forEach((l,i)=>add(nx+i,y0+1,1,l));add(nx+3,y0+1,1,'+');['4','5','6'].forEach((l,i)=>add(nx+i,y0+2,1,l));['1','2','3'].forEach((l,i)=>add(nx+i,y0+3,1,l));add(nx+3,y0+3,1,'⏎');add(nx,y0+4,2,'0');add(nx+2,y0+4,1,'.');total=23.25}
  return{K,total,rows:y0+5}}
 const KBKIND={kb1:'full',kb2:'tkl',kb3:'full',kb4:'75',kb5:'full',kb6:'60'};
+function keycapGeo(){let g=gcache.get('keycap');if(g)return g;g=new THREE.BoxGeometry(1,1,1,6,3,6);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=y+.5;x*=1-.17*t;z*=1-.24*t;const cx=Math.abs(x)*2,cz=Math.abs(z)*2,k=Math.pow(cx*cz,2)*.1;x*=1-k;z*=1-k;if(y>.45){const r=Math.min(1,(cx*cx+cz*cz)/2);y-=.1*(1-r)+.06*r*r}p.setXYZ(i,x,y,z)}
+ g.computeVertexNormals();g.userData.shared=true;gcache.set('keycap',g);return g}
 function buildKeyboard(){
  const k=P[S.keyboard.id],c=S.keyboard.color,p=posOf('keyboard'),g=group(world,p.x,p.y,p.z);devG.keyboard=g;
  const L=kbLayout(KBKIND[k.id]||'tkl'),w=k.w,u=(w-.34)/L.total,dep=L.rows*u+.34,light=c==='#ffffff'||c==='#d9b08c'||c==='#ff8fa3'||c==='#e8eefc';
@@ -62,13 +65,14 @@ function buildKeyboard(){
  const body=phys(c,{roughness:.45,metalness:.3,clearcoat:.5,clearcoatRoughness:.3});act(addSlab(t,w+.02,dep,.2,.14,body,0,0,0),()=>select('keyboard'),k.name);
  addSlab(t,w-.1,dep-.1,.06,.1,mat(shade(c,.45),{roughness:.7,metalness:.2}),0,.16,0);
  const km=light?'#8d93a5':'#e8ecf5',km2=light?c:shade(c,1.25);
- const cap=new THREE.CylinderGeometry(.55,.707,1,4,1);cap.rotateY(Math.PI/4);
+ const cap=keycapGeo();
  const inst=new THREE.InstancedMesh(cap,mat('#ffffff',{roughness:.5,metalness:.05}),L.K.length),o=new THREE.Object3D();
  const x0=-w/2+.17,z0=-dep/2+.17;
  L.K.forEach((q,i)=>{const kw=q[2]*u-.03,kd=u-.03,mod=q[3].length>1||q[2]>1.2;o.position.set(x0+(q[0]+q[2]/2)*u,.2+.09,z0+(q[1]+.5)*u);o.scale.set(kw,.17,kd);o.updateMatrix();inst.setMatrixAt(i,o.matrix);inst.setColorAt(i,C(q[3]==='Esc'?'#ff7a1a':mod?km2:km))});
  inst.castShadow=inst.receiveShadow=true;inst.userData.fn=()=>select('keyboard');inst.userData.tip=k.name;t.add(inst);
  const lt=cached('kb'+k.id+light,()=>canvasTex(1024,Math.round(1024*dep/w),(cg,W,H)=>{cg.clearRect(0,0,W,H);cg.fillStyle=light?'#2c3140':'#10131a';cg.textAlign='center';cg.textBaseline='middle';const ppu=W/w;L.K.forEach(q=>{const l=q[3];if(!l)return;cg.font=`700 ${Math.round(u*ppu*(l.length>2?.28:.42))}px sans-serif`;cg.fillText(l,(x0+w/2+(q[0]+q[2]/2)*u)*ppu,(z0+dep/2+(q[1]+.5)*u)*ppu)})}));
  const lg=new THREE.Mesh(new THREE.PlaneGeometry(w,dep),new THREE.MeshBasicMaterial({map:lt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));lg.rotation.x=-Math.PI/2;lg.position.y=.2+.09+.085+.004;lg.raycast=()=>{};t.add(lg);
+ box(t,w-.06,.02,dep-.06,mat('#8d93a5',{metalness:.9,roughness:.35}),0,.19,0);[-1,1].forEach(s=>box(t,.5,.06,.22,'#0b0c10',s*(w/2-.7),-.02,-dep/2+.3));box(t,.2,.07,.04,'#0b0c10',0,.14,-dep/2-.01);
  box(t,w-.2,.03,.03,rgbMat('#7b3ff2'),0,.04,dep/2);box(t,.03,.03,dep-.2,rgbMat('#7b3ff2'),-w/2,.04,0);box(t,.03,.03,dep-.2,rgbMat('#7b3ff2'),w/2,.04,0);
  halo(g,w*1.3,'#7b3ff2',0,.05,0,.18);
  port('kb:lead','lead',g,0,.2,-dep/2-.02,0,0,-1,'Keyboard cable');
@@ -92,6 +96,7 @@ function buildMouse(){
  mesh(slab(3.1,2.7,.06,.5),mat(padc,{roughness:1,metalness:0,map:fabricTex(),bumpMap:fabricTex(),bumpScale:.3}),g,0,0,0);
  if(k.id==='ms3'||k.id==='ms4')mesh(slab(3.2,2.8,.04,.5),rgbMat('#e5383b'),g,0,-.01,0);
  const b=mesh(mouseGeo(s),phys(c,{roughness:.38,metalness:.05,clearcoat:.7,clearcoatRoughness:.25,map:mouseTex()}),g,0,.07,0);act(b,()=>select('mouse'),k.name);
+ {const rub=mat('#0c0d11',{roughness:.95,metalness:0});[-1,1].forEach(sd=>{const gr=mesh(new THREE.SphereGeometry(1,18,12),rub,g,sd*.3*s,.07+.1*s,.1*s);gr.scale.set(.06*s,.1*s,.28*s)});[[-.3,-.5],[.3,-.5],[-.3,.4],[.3,.4]].forEach(a=>cyl(g,.07*s,.012,'#e8ecf5',a[0]*s,.064,a[1]*s,'y',12));box(g,.07*s,.02,.07*s,'#e8ecf5',0,.07+mouseTop(s,.12*s)+.004,.12*s);box(g,.012,.01,.5*s,'#050608',0,.07+mouseTop(s,-.3*s)+.002,-.33*s)}
  const wy=.07+mouseTop(s,-.25*s)+.01;
  const wh=cyl(g,.07*s,.09*s,'#14161c',0,wy,-.25*s,'x',18);act(wh,()=>select('mouse'),k.name);mesh(new THREE.TorusGeometry(.07*s,.012,6,18),rgbMat(S.rgb==='off'?'#333844':'#3ee6a8'),g,0,wy,-.25*s).rotation.y=Math.PI/2;
  if(k.id==='ms4'){for(let r=0;r<4;r++)for(let q=0;q<3;q++){const b2=box(g,.05,.055,.07,'#e8ecf5',-.3*s,.07+.2*s+r*.075,(q-1)*.1*s+.05);b2.rotation.z=.3}}
@@ -127,10 +132,10 @@ function buildRouter(){
 // ---- wall socket (Schuko) ----
 function buildSocket(s,i){
  const g=group(world);if(s.wall==='back')g.position.set(s.x,s.y,RZ0+.05);else{g.position.set(s.wall==='left'?-RX+.05:RX-.05,s.y,s.z);g.rotation.y=s.wall==='left'?Math.PI/2:-Math.PI/2}
- const pl=addSlab(g,3.4,3.4,.18,.5,mat(s.color,{roughness:.35,metalness:0}),0,0,0);pl.rotation.x=Math.PI/2;
+ const pl=addSlab(g,2.3,1.3,.12,.3,mat(s.color,{roughness:.35,metalness:0}),0,0,0);pl.rotation.x=Math.PI/2;
  // slab() stands up along y, so lay it on the wall: rotate around x and shift so it sits flat
  act(pl,()=>select('socket',i),'Wall socket (click for options)');
- [[-1.3,1.3],[1.3,1.3],[-1.3,-1.3],[1.3,-1.3]].forEach(a=>{cyl(g,.09,.05,'#9ea4b3',a[0],a[1],.23,'z',10)});
- [-.82,.82].forEach((x,j)=>port(`sock${s.id}:${j}`,'sock',g,x,0,.2,0,0,1,'Wall socket'));
- label(g,'230 V',.8,.2,0,-1.35,.2,'#7a8094');
+ [[-1.0,.0],[1.0,.0]].forEach(a=>{cyl(g,.05,.04,'#9ea4b3',a[0],a[1],.16,'z',10)});
+ [-.82,.82].forEach((x,j)=>port(`sock${s.id}:${j}`,'sock',g,x*.6,0,.16,0,0,1,'Wall socket'));
+ label(g,'230 V',.5,.12,0,-.5,.14,'#7a8094');
 }

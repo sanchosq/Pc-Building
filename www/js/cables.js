@@ -6,10 +6,10 @@ function makePortVisual(id,type,x,y,z,nx,ny,nz,tip,parent){
  const g=new THREE.Group();g.position.set(x,y,z);g.quaternion.setFromUnitVectors(ZV,new THREE.Vector3(nx,ny,nz).normalize());(parent||world).add(g);
  let pick;
  if(type==='sock'){
-  const ring=mesh(new THREE.CylinderGeometry(.5,.5,.1,28),mat('#cfd3dc',{roughness:.4,metalness:0}),g);ring.rotation.x=Math.PI/2;pick=ring;
-  const hole=mesh(new THREE.CylinderGeometry(.4,.4,.12,28),blackM(),g,0,0,.02);hole.rotation.x=Math.PI/2;
-  [-.17,.17].forEach(a=>{const pin=mesh(new THREE.CylinderGeometry(.045,.045,.14,10),goldM(),g,a,0,.02);pin.rotation.x=Math.PI/2});
-  [-1,1].forEach(a=>box(g,.07,.2,.08,steelM(),0,a*.4,.03).rotation.z=0);
+  const ring=mesh(new THREE.CylinderGeometry(.3,.3,.1,28),mat('#cfd3dc',{roughness:.4,metalness:0}),g);ring.rotation.x=Math.PI/2;pick=ring;
+  const hole=mesh(new THREE.CylinderGeometry(.24,.24,.12,28),blackM(),g,0,0,.02);hole.rotation.x=Math.PI/2;
+  [-.1,.1].forEach(a=>{const pin=mesh(new THREE.CylinderGeometry(.03,.03,.14,10),goldM(),g,a,0,.02);pin.rotation.x=Math.PI/2});
+  [-1,1].forEach(a=>box(g,.05,.12,.06,steelM(),0,a*.24,.03).rotation.z=0);
  }else{
   const L=PLOOK[type]||PLOOK.lead,w=L[1]*1.25,h=L[2]*1.25;
   const hous=type==='lan'?mat('#8d93a5',{metalness:.85,roughness:.35}):type==='ac'?mat('#0d0f14',{roughness:.6,metalness:.1}):mat(type==='vga'||type==='dvi'?L[0]:'#3a3f4c',{metalness:.7,roughness:.35});
@@ -35,16 +35,17 @@ function refreshPorts(prefix){for(const id in ports){if(prefix&&!id.startsWith(p
 function buildHighlights(){
  if(!cableTool)return;
  for(const id in ports){if(!canUse(id))continue;const q=ports[id],type=q.type;
-  const h=mesh(new THREE.SphereGeometry(type==='sock'?.5:Math.max(.2,(PLOOK[type]||[0,.3])[1]*.75),14,10),glow('#3ee6a8',{transparent:true,opacity:.55,depthTest:false}),q.obj,0,0,.08);h.renderOrder=7;h.userData.hl=true;
+  const h=mesh(new THREE.SphereGeometry(type==='sock'?.3:Math.max(.2,(PLOOK[type]||[0,.3])[1]*.75),14,10),glow('#3ee6a8',{transparent:true,opacity:.55,depthTest:false}),q.obj,0,0,.08);h.renderOrder=7;h.userData.hl=true;
   act(h,()=>portClick(id),q.tip);h.userData.pulse=true;rgbs.pulse=true}}
 // ---- plugs ----
 function plugOf(type,endType,col,rad){
  const g=new THREE.Group(),steel=steelM(),boot=mat(shade(col,.8),{roughness:.7,metalness:0}),body=mat(shade(col,.45),{roughness:.55,metalness:.05});
- const spec={hdmi:[.24,.11,.44,.34,.2,.42],dp:[.24,.11,.42,.34,.2,.42],vga:[.36,.15,.34,.56,.34,.7],dvi:[.4,.15,.34,.6,.34,.78],usbA:[.22,.09,.4,.28,.15,.56],usbM:[.14,.05,.22,.2,.1,.4],rj:[.2,.17,.36,.26,.21,.5],c13:[.34,.22,.28,.5,.32,.5]};
- let key=type==='eth'?'rj':type==='usb'?(endType==='lead'?'usbM':'usbA'):type==='power'?'c13':type;
+ const spec={hdmi:[.17,.06,.16,.24,.12,.5],dp:[.18,.06,.16,.24,.12,.5],vga:[.33,.14,.2,.5,.26,.55],dvi:[.38,.14,.2,.58,.28,.6],usbA:[.13,.05,.13,.17,.085,.42],rj:[.14,.14,.2,.18,.17,.34],c13:[.28,.17,.2,.34,.22,.42]};
+ let key=type==='eth'?'rj':type==='usb'?'usbA':type==='power'?'c13':type;
+ if(endType==='lead'){const rb=mat('#0e0f13',{roughness:.8,metalness:0});const r=mesh(new THREE.CylinderGeometry(rad*1.1,rad*1.9,.3,12),rb,g,0,0,.15);r.rotation.x=Math.PI/2;return{g,len:.3}}
  if(type==='power'&&endType==='sock'){
-  const d=cyl(g,.52,.36,mat('#e8e6e0',{roughness:.5,metalness:0}),0,0,.18,'z',28);cyl(g,.4,.05,'#d6d3cb',0,0,.37,'z',24);[-.17,.17].forEach(a=>cyl(g,.045,.3,goldM(),a,0,-.12,'z',8));
-  [-1,1].forEach(a=>box(g,.07,.2,.1,steel,0,a*.5,.02));const rel=mesh(new THREE.CylinderGeometry(rad*1.05,rad*2,.5,14),boot,g,0,0,.62);rel.rotation.x=Math.PI/2;return{g,len:.88}}
+  const d=cyl(g,.3,.24,mat('#e8e6e0',{roughness:.5,metalness:0}),0,0,.12,'z',28);cyl(g,.24,.04,'#d6d3cb',0,0,.25,'z',24);[-.1,.1].forEach(a=>cyl(g,.032,.2,goldM(),a,0,-.08,'z',8));
+  [-1,1].forEach(a=>box(g,.05,.12,.07,steel,0,a*.29,.02));const rel=mesh(new THREE.CylinderGeometry(rad*1.2,rad*3,.32,14),boot,g,0,0,.4);rel.rotation.x=Math.PI/2;return{g,len:.56}}
  const s=spec[key]||spec.hdmi;const[sw,sh,sl,bw,bh,bl]=s;
  const shellM=key==='rj'?phys('#dfe6f0',{transparent:true,opacity:.55,roughness:.1,metalness:0,clearcoat:1}):steel;
  mesh(rgeo(sw,sh,sl),shellM,g,0,0,sl/2).castShadow=true;
@@ -54,8 +55,8 @@ function plugOf(type,endType,col,rad){
  if(key==='c13')box(g,sw*.8,sh*.8,.06,'#d6d6d6',0,0,sl*.05);
  mesh(rgeo(bw,bh,bl),body,g,0,0,sl+bl/2).castShadow=true;
  if(key==='vga'||key==='dvi'||key==='c13'||key==='hdmi'||key==='dp')box(g,bw*.9,bh*.3,bl*.5,boot,0,bh*.2,sl+bl*.45);
- const rel=mesh(new THREE.CylinderGeometry(rad*1.05,Math.max(bw,bh)*.5,.34,14),boot,g,0,0,sl+bl+.17);rel.rotation.x=Math.PI/2;
- return{g,len:sl+bl+.34}}
+ const rel=mesh(new THREE.CylinderGeometry(rad*1.15,Math.max(bw,bh)*.42,.22,14),boot,g,0,0,sl+bl+.11);rel.rotation.x=Math.PI/2;
+ return{g,len:sl+bl+.22}}
 // ---- rope physics: the cable hangs, lies on the desk and floor and leans on the PC ----
 function ropePath(A,B,len,pl,pr,rad){
  const a0=A.pos.clone().addScaledVector(A.n,pl),b0=B.pos.clone().addScaledVector(B.n,pr),d=a0.distanceTo(b0);
@@ -79,7 +80,7 @@ function ropePath(A,B,len,pl,pr,rad){
   for(let i=0;i<N;i++)if(!pin[i])pushOut(pts[i],i)}
  pts[0].copy(A.pos).addScaledVector(A.n,pl*.9);pts[N-1].copy(B.pos).addScaledVector(B.n,pr*.9);
  return{pts,stretched}}
-const CRAD={power:.12,vga:.12,dvi:.12,eth:.075,usb:.055,hdmi:.075,dp:.075};
+const CRAD={power:.05,vga:.045,dvi:.045,eth:.032,usb:.022,hdmi:.036,dp:.036};
 function buildCables(){
  if(cableG){world.remove(cableG);dispose(cableG)}cableG=new THREE.Group();world.add(cableG);
  S.cables=S.cables.filter(c=>ports[c.a]&&ports[c.b]);
@@ -87,7 +88,7 @@ function buildCables(){
   if(c.type==='tube')return buildTube(c,i,A,B,cableG);
   const rad0=CRAD[c.type]||.08,pa=plugOf(c.type,A.type,c.color,rad0),pb=plugOf(c.type,B.type,c.color,rad0);
   const {pts,stretched}=ropePath(A,B,L,pa.len,pb.len,rad0),rad=rad0*(stretched?.7:1);
-  const tube=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'),110,rad,9),mat(c.color,{roughness:.55,metalness:.05,bumpMap:fabricTex(),bumpScale:.4}),cableG);
+  const tube=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'),110,rad,8),mat(c.color,c.type==='power'?{roughness:.55,metalness:.05,bumpMap:fabricTex(),bumpScale:.25}:{roughness:.42,metalness:.0}),cableG);
   act(tube,()=>select('cable',i),CABLES[c.type][0]+(stretched?' (stretched tight)':''));
   [[A,pa],[B,pb]].forEach(([q,pl])=>{pl.g.position.copy(q.pos);q.obj.getWorldQuaternion(_q);pl.g.quaternion.copy(_q);cableG.add(pl.g);pl.g.traverse(o=>{if(o.isMesh)act(o,()=>select('cable',i),CABLES[c.type][0])})})})}
 function rebuildCables(){world.updateMatrixWorld(true);buildCables()}
