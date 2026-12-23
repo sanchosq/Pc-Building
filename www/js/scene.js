@@ -92,5 +92,5 @@ function fanMesh(p,r,color,x,y,z,axis,ring){const g=group(p,x,y,z);if(axis==='x'
 function act(o,fn,tip){o.userData.fn=fn;o.userData.tip=tip;return o}
 function ghost(p,w,h,d,x,y,z,fn,tip,col='#3ee6a8'){const m=box(p,w,h,d,glow(col,{transparent:true,opacity:.34,depthTest:false}),x,y,z);m.renderOrder=5;const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:C(col),depthTest:false}));m.add(e);return act(m,fn,tip)}
 function label(p,text,w,h,x,y,z,fg='#fff',bg=null){const t=canvasTex(256,Math.round(256*h/w),(g,W,H)=>{if(bg){g.fillStyle=bg;g.fillRect(0,0,W,H)}g.fillStyle=fg;let f=H*.6;do{g.font=`700 ${f}px sans-serif`;f-=2}while(g.measureText(text).width>W*.94&&f>8);g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2)});return mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false}),p,x,y,z)}
-function posOf(k){const d=DEF[k],m=S['pos_'+k];const x=m?m[0]:d[0],z=m?m[1]:d[1];return new THREE.Vector3(x,onDesk(x,z)?deskTop:0,z)}
+function posOf(k){const d=DEF[k],m=S['pos_'+k];const x=m?m[0]:d[0],z=m?m[1]:d[1];return new THREE.Vector3(x,(onDesk(x,z)?deskTop:0)+(k==='case'?.3:0),z)}
 function onDesk(x,z){if(!S.desk)return false;const w=P[S.desk.id].w;return Math.abs(x)<=w/2&&z>=-14.6&&z<=-5.8}
